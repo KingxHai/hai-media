@@ -20,8 +20,8 @@ android {
         applicationId = "nl.haidonovan.haimedia"
         minSdk = 29          // Android 10+ (ook oudere Android TV-boxen)
         targetSdk = 36
-        versionCode = 81
-        versionName = "0.15.30"
+        versionCode = 82
+        versionName = "0.15.31"
         // Broncode (GPL-3.0); getoond in Ik → Over → Open-sourcelicenties. Repo is privé tot de Play-release.
         buildConfigField("String", "SOURCE_URL", "\"https://github.com/KingxHai/hai-media\"")
     }
