@@ -1,0 +1,16 @@
+name: Idea or wish
+description: Something you'd like Hai Media to do
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe what you want to do and why. Screenshots from other apps are welcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Phone or tablet, Android TV, Chromecast, Web plugin (Jellyfin in the browser), Everywhere]

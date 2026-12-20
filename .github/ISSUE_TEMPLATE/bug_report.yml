@@ -1,0 +1,32 @@
+name: Something doesn't work
+description: A crash, a file that won't play, a screen that looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: In the app, Me → Send feedback fills these in. Otherwise the app version (Me → Settings → About), your device and Android version, and your Jellyfin server version.
+      placeholder: |
+        Hai Media 0.15.31 (play)
+        Phone/tablet: Google Pixel 8
+        Android 15 (API 35)
+        Jellyfin 12.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: The file (for playback problems)
+      description: Container, video and audio codec, HDR type and subtitle format, if you know them. Me → Settings → Playback → Detailed playback info shows them in the player.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
