@@ -1,0 +1,128 @@
+/* Hai Media for Web — core styles (hm.css). GPL-3.0.
+ * Palette fallbacks: diepte.css (Dashboard → General → Custom CSS) defines the same variables and wins. */
+:root {
+  --hm-abyss: #06121A;
+  --hm-diep: #11252E;
+  --hm-diep2: #183340;
+  --hm-schuim: #E6F1F2;
+  --hm-nevel: #8BA3AA;
+  --hm-bio: #4FE0C1;
+  --hm-koraal: #FF8A7A;
+  --hm-outline: #2A4752;
+  --hm-display: "Bricolage Grotesque", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --hm-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --hm-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --hm-wave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath d='M0 5 Q5 0.8 10 5 T20 5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hm-fin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M18 19 C15 16 13 9 6 2 C6.6 7 7.2 13 4 19 Z' fill='%234FE0C1'/%3E%3C/svg%3E");
+}
+
+/* ---------- Hai Media pages (#/haimedia?page=…) ---------- */
+/* jellyfin-web shows its "page not found" view for our route: hide every view while a Hai Media page is open. */
+html.hm-page-open .mainAnimatedPage,
+html.hm-page-open .mainAnimatedPages { visibility: hidden !important; }
+.hm-page-host {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 1000; /* above the views, below MUI's app bar (1100) and drawer (1200) */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  padding: calc(var(--header-height, 4.4em) + 1.2em) 0 4em;
+  color: var(--hm-schuim);
+  font-family: var(--hm-body);
+}
+.hm-page-host[hidden] { display: none !important; }
+.hm-page { margin: 0; }
+
+/* ---------- header button + drawer entries ---------- */
+.hm-header-btn.hm-active .material-icons { color: var(--hm-bio); }
+.hm-drawer .sidebarHeader { font-family: var(--hm-display); }
+.hm-nav.navMenuOption-selected .navMenuOptionIcon { color: var(--hm-bio); }
+
+/* entries added to jellyfin-web 12's MUI app bar / drawer (classes copied from a native entry) */
+.hm-mui-link .material-icons, .hm-mui-item .material-icons { font-size: 1.4em; line-height: 1; color: inherit; }
+.hm-mui-link.Mui-selected, .hm-mui-item > a.Mui-selected { color: var(--hm-bio); }
+
+/* ---------- home sections ---------- */
+.hm-home-sections { display: block; }
+.hm-home-section:empty { display: none; }
+
+/* ---------- shared building blocks for modules ---------- */
+.hm-title {
+  font-family: var(--hm-display);
+  font-weight: 700;
+  font-size: 1.6em;
+  margin: 0 0 .6em;
+  color: var(--hm-schuim);
+}
+.hm-wave { height: 10px; width: 7.5em; background: var(--hm-bio); -webkit-mask: var(--hm-wave-mask) repeat-x; mask: var(--hm-wave-mask) repeat-x; margin: .2em 0 1em; }
+.hm-card {
+  background: var(--hm-diep);
+  border: 1px solid var(--hm-outline);
+  border-radius: 14px;
+  padding: 1em 1.2em;
+}
+.hm-pill {
+  display: inline-flex; align-items: center; gap: .4em;
+  padding: .35em .9em; border-radius: 999px;
+  background: var(--hm-diep2); color: var(--hm-schuim); border: 1px solid var(--hm-outline);
+  font: inherit; cursor: pointer;
+}
+.hm-pill.hm-on { background: var(--hm-bio); color: var(--hm-abyss); border-color: var(--hm-bio); }
+.hm-muted { color: var(--hm-nevel); }
+.hm-mono { font-family: var(--hm-mono); }
+
+/* per-series tracks: small hint under the track pickers on the episode page */
+.hm-tracks-hint { margin: .4em 0 0; font-size: .85em; color: var(--hm-nevel); display: flex; align-items: center; gap: .4em; }
+.hm-tracks-hint .material-icons { font-size: 1.1em; color: var(--hm-bio); }
+/* Our pages live at #/home?hm=…: jellyfin-web then marks Home as selected; only ours should look selected */
+html.hm-page-open .MuiDrawer-paper li:not(.hm-mui-item) > .Mui-selected,
+html.hm-page-open header.MuiAppBar-root a.Mui-selected:not(.hm-mui-link) { background: transparent !important; color: inherit !important; }
+html.hm-page-open .MuiDrawer-paper li:not(.hm-mui-item) > .Mui-selected * { color: inherit !important; }
+/* Series page: language pickers for all episodes (native trackSelections markup, ElegantFin styles the card) */
+.hm-series-tracks-title { margin: 0 0 .5em; font-size: .85em; color: var(--hm-nevel); letter-spacing: .02em; }
+/* Phones: the track cards (episode + our series pickers) use the full width instead of ElegantFin's half column */
+@media (max-width: 50em) {
+  .itemDetailPage .detailSection > form.trackSelections:not(.hide) {
+    grid-column: 1 / -1 !important; justify-self: stretch !important; width: auto !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important;
+  }
+}
+/* Series page with our language pickers: Studio/Genres takes the left half again (ElegantFin makes it full width when
+   the native track pickers are hidden), so both sit side by side like on an episode page */
+html:not(.layout-mobile):not(.layout-tv) .detailSection:has(> .hm-series-tracks) > .itemDetailsGroup { grid-column: 1 / 3 !important; align-self: start; }
+.detailSection > .hm-series-tracks { align-self: start; }
+
+/* TV layout (Samsung app) */
+/* Blocks without buttons become focus stops (hm-core tvStops) so the remote can scroll past them */
+.layout-tv .hm-tvstop { outline: 0; border-radius: 14px; transition: box-shadow .15s; }
+.layout-tv .hm-tvstop:focus { box-shadow: 0 0 0 3px rgba(79, 224, 193, .55); }
+/* A focused header button gets a light fill: keep its icon dark so it doesn't vanish (our active page icon is bio-green) */
+.layout-tv .skinHeader .headerButton:focus .material-icons,
+.layout-tv .skinHeader .hm-header-btn.hm-active:focus .material-icons { color: #06121A !important; }
+.layout-tv .skinHeader .emby-tab-button:focus { color: #06121A !important; }
+.layout-tv .skinHeader .emby-tab-button:focus .material-icons, .layout-tv .skinHeader .emby-tab-button:focus * { color: #06121A !important; }
+/* Until the icon font has loaded, icon names ("play_arrow") showed as text on our buttons */
+html:not(.hm-icons) .hm-feat .material-icons, html:not(.hm-icons) .hm-page .material-icons,
+html:not(.hm-icons) .hm-header-btn .material-icons { visibility: hidden; display: inline-block; width: 1em; overflow: hidden; }
+/* Chromium 85 has no :focus-visible, so our focus styles never showed on the TV (only the browser's yellow ring) */
+.layout-tv .hm-card:focus, .layout-tv .hm-net:focus, .layout-tv .hm-tile:focus { outline: 0; }
+.layout-tv .hm-card:focus .hm-card__img { border-color: #4FE0C1; box-shadow: 0 0 0 3px #4FE0C1; }
+.layout-tv .hm-net:focus, .layout-tv .hm-tile:focus { box-shadow: 0 0 0 3px #4FE0C1; }
+/* TV header swap (hm-core tvHeaderSwap): Requests lives in the big tab, so its round icon goes */
+.hm-tvswap .skinHeader .hm-header-btn[data-hm-page="requests"] { display: none !important; }
+.hm-tvswap .skinHeader .hm-tab-req::before { content: "add" !important; font-family: "Material Icons" !important; font-variation-settings: normal !important; }
+.hm-tvswap .skinHeader .hm-tab-req:focus::before, .hm-tvswap .skinHeader .hm-tab-req.emby-tab-button-active::before { color: #06121A !important; }
+.layout-tv .skinHeader .emby-tab-button-active, .layout-tv .skinHeader .emby-tab-button-active * { color: #06121A !important; }
+/* TV: our page scrolled under the header (host z-index 1000 > the TV header's 999): header on top, with a backdrop */
+.layout-tv.hm-page-open .skinHeader { z-index: 1001 !important; }
+.layout-tv.hm-page-open.hm-scrolled .skinHeader { background: linear-gradient(180deg, rgba(6, 18, 26, .97) 0, rgba(6, 18, 26, .92) 75%, rgba(6, 18, 26, 0) 100%) !important; }
+.hm-fav-btn.hm-active .material-icons { color: var(--hm-bio, #4FE0C1); }
+.layout-tv .skinHeader .hm-fav-btn:focus .material-icons { color: #06121A !important; }
+/* TV: visible focus on pills and our other buttons (Chromium 85 has no :focus-visible, our styles used it) */
+.layout-tv .hm-chip:focus, .layout-tv .hm-link:focus, .layout-tv .hm-btn:focus, .layout-tv .hm-iconbtn:focus,
+.layout-tv .hm-back:focus, .layout-tv .hm-search input:focus, .layout-tv .hm-feat__play:focus {
+  outline: 0 !important; box-shadow: 0 0 0 3px #E6F1F2, 0 0 0 6px rgba(79, 224, 193, .55) !important;
+}
+.layout-tv .hm-chip:focus { transform: scale(1.06); }
+.layout-tv .hm-check:focus-within { background: rgba(79, 224, 193, .16); box-shadow: inset 0 0 0 2px #4FE0C1; border-radius: 10px; }
+.layout-tv .hm-check input:focus { outline: 0; }

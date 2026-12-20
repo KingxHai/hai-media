@@ -1,0 +1,4 @@
+# Lettertypen mogen door andere sites (zoals je Jellyfin-webpagina met het Hai Media-thema) worden geladen
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+</IfModule>

@@ -1,0 +1,333 @@
+[
+  {
+    "guid": "cc8db610-3d4b-4d6b-9eec-bf08346d05b5",
+    "versions": [
+      {
+        "version": "0.1.39.0",
+        "changelog": "- Requests: when something you requested becomes available, you get a notice on your next visit (with a link to the title) and a dot on the Requests tab until you open My requests",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.39.0.zip",
+        "checksum": "c9c0f355e3c16d5079311624491000ed",
+        "timestamp": "2026-12-15T23:20:36Z"
+      },
+      {
+        "version": "0.1.38.0",
+        "changelog": "- My requests: \"Report an issue\" on available titles: pick the season (shows), what's wrong (video, audio, subtitles, other) and explain; it is sent to Jellyseerr as an issue\n- Server: the Seerr proxy allows reporting an issue (POST issue)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.38.0.zip",
+        "checksum": "133d3079a8d277aa2ae31981f419c45a",
+        "timestamp": "2026-12-01T10:58:14Z"
+      },
+      {
+        "version": "0.1.37.0",
+        "changelog": "- New admin-only page \"Clean up\" (in the menu next to Requests and Logbook, only for administrators): popular with everyone, new and not watched by anyone, and what nobody watches (never / not in ages) with file sizes, play counts and a per-season breakdown\n- Clean up: delete a title (optionally also out of Radarr/Sonarr through Jellyseerr) or a single season (Sonarr stops following it when Sonarr is set up in the plugin)\n- Uses Playback Reporting's play history when that plugin is installed\n- Server: the Seerr proxy allows removing media (DELETE media/{id}, media/{id}/file) for Jellyfin administrators only",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.37.0.zip",
+        "checksum": "48f6b8114143a4535d17e2e4f93d8c9b",
+        "timestamp": "2026-12-01T10:55:37Z"
+      },
+      {
+        "version": "0.1.36.0",
+        "changelog": "- Plugin settings: optional Sonarr connection (URL + API key, with a Test button); the key stays on the server\n- New admin-only endpoint for the Hai Media app: stop following one season in Sonarr after it was deleted, so Sonarr doesn't download it again",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.36.0.zip",
+        "checksum": "6b9d63c32e71bd2037624fa3224491f5",
+        "timestamp": "2026-12-01T10:32:19Z"
+      },
+      {
+        "version": "0.1.35.0",
+        "changelog": "- Cleanup: removed the earlier \"keep dragging\" workaround for the player sliders (0.1.32/0.1.33); the focus fix from 0.1.34 is what makes dragging work in Firefox",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.35.0.zip",
+        "checksum": "e50e1e97468d4276dc6329525d6fc9d5",
+        "timestamp": "2026-11-30T21:59:53Z"
+      },
+      {
+        "version": "0.1.34.0",
+        "changelog": "- Player in Firefox: dragging the volume slider or the time bar works again; jellyfin-web moved the focus to the pause button on every mouse move, which ends a drag in Firefox, and that is now held off while a slider is pressed",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.34.0.zip",
+        "checksum": "10f08a37be8dde01dc9e71aaa2002550",
+        "timestamp": "2026-11-30T21:55:01Z"
+      },
+      {
+        "version": "0.1.33.0",
+        "changelog": "- Player time bar: the fin no longer jumps back to the playing position while you drag it (same Firefox drag-state problem as the volume slider)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.33.0.zip",
+        "checksum": "61c7c896b6b3dad5711c05e27842b9a6",
+        "timestamp": "2026-11-30T20:57:51Z"
+      },
+      {
+        "version": "0.1.32.0",
+        "changelog": "- Player volume slider: while you drag it, the volume no longer snaps back or jumps around (Firefox dropped jellyfin-web's \"dragging\" state mid-drag, so every volume update pushed the thumb back)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.32.0.zip",
+        "checksum": "0a9839960a84231a2fd99e7a7ca10a82",
+        "timestamp": "2026-11-30T20:48:52Z"
+      },
+      {
+        "version": "0.1.31.0",
+        "changelog": "- Samsung TV: My requests (and All requests) no longer show a poster stretched over the whole screen; the thumbnails in the request and download lists keep their size",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.31.0.zip",
+        "checksum": "952bf65e503ef19c17a353d0fea839d0",
+        "timestamp": "2026-11-30T14:23:04Z"
+      },
+      {
+        "version": "0.1.30.0",
+        "changelog": "- Samsung TV: a request title page no longer shows a giant poster/artwork (the old-browser size fallback measured the whole page width); the Request button is back in view\n- Samsung TV: pills, \"See all\", buttons and the search field show a clear focus ring\n- Samsung TV: choosing a pill keeps the focus on it (before, the next arrow press jumped to the header and scrolled the page to the top)\n- Samsung TV: moving up/down between rows no longer scrolls a row sideways; from pills or \"See all\" you land on the row's first visible card\n- Samsung TV: the season request dialog works with the remote: the arrows stay inside the dialog, OK ticks a season, Back closes the dialog",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.30.0.zip",
+        "checksum": "382fe6ffe08a7fef8267aa8e09446db9",
+        "timestamp": "2026-11-30T12:45:29Z"
+      },
+      {
+        "version": "0.1.29.0",
+        "changelog": "- Samsung TV app: when the app was opened while Jellyfin was restarting it stopped at \"Server Unavailable\" and looked logged out; it now waits for the server and reloads by itself once it answers (needs the app reinstalled once with the Apps2Samsung fork, so its built-in copy has this)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.29.0.zip",
+        "checksum": "6d8a65265658a0dc78c425cfcf5c34e6",
+        "timestamp": "2026-11-30T12:27:11Z"
+      },
+      {
+        "version": "0.1.28.0",
+        "changelog": "- Samsung TV: the filter pills above a row (New on \u2026, Trending, Requests) can be reached with the remote: up from a card now goes to the nearest pills first\n- Samsung TV: the header stays on top of Requests/Logbook while scrolling, with a dark backdrop, instead of the page running over it\n- Samsung TV: the \"+ Requests\" tab shows its plus icon when focused (no more \"add\" text) and active tabs have dark, readable text",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.28.0.zip",
+        "checksum": "bcb883c4b8d033df624ae01c7bef5af2",
+        "timestamp": "2026-11-30T12:09:58Z"
+      },
+      {
+        "version": "0.1.27.0",
+        "changelog": "- Requests: new \"All requests\" tab for administrators: everyone's requests with requester, date, status, seasons/4K and download progress; filter by status and by person; approve or decline pending requests and retry failed ones\n- Requests: for administrators, \"My requests\" now shows only their own requests\n- Server: the Seerr proxy allows approve/decline/retry only for Jellyfin administrators",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.27.0.zip",
+        "checksum": "c273805a31a384e575861cbcaca564b3",
+        "timestamp": "2026-11-29T17:06:53Z"
+      },
+      {
+        "version": "0.1.26.0",
+        "changelog": "- Samsung TV: the remote now moves through Requests and Logbook (own arrow-key navigation on our pages: down from the header enters the page, left/right through rows, up returns to the header)\n- Samsung TV: the second header tab is now \"+ Requests\"; Favorites moved to a heart button on the right\n- Samsung TV: less lag; the featured carousel's progress bar no longer re-lays out the page 60 times a second\n- Featured carousel: switching profiles no longer shows the previous profile's Continue watching and picks",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.26.0.zip",
+        "checksum": "c9ebe269f77d0c70bd791eb1ea0324d2",
+        "timestamp": "2026-11-29T13:43:14Z"
+      },
+      {
+        "version": "0.1.25.0",
+        "changelog": "- Samsung TV: long card titles end in \"\u2026\" instead of running over the next card\n- Samsung TV: cards, network logos and genre tiles show our own focus ring instead of the browser's yellow outline",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.25.0.zip",
+        "checksum": "4d719994249e1f3e85a05877f12aff4d",
+        "timestamp": "2026-11-29T00:16:37Z"
+      },
+      {
+        "version": "0.1.24.0",
+        "changelog": "- Samsung TV: cards in rows (Because you watched, New on the server, Requests) get a fixed size, so their posters show instead of thin empty lines\n- Samsung TV: Home and Favorites in the header now leave Requests/Logbook and go back to the home screen\n- Samsung TV: Logbook (and other blocks without buttons) can be scrolled with the remote\n- Samsung TV: header buttons keep a visible icon (focused: dark icon; the active page no longer turns into a filled circle)\n- Icon names (like \"play_arrow\") no longer flash as text while the icon font loads",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.24.0.zip",
+        "checksum": "077b7ab71e5440090e554d523e3b67c8",
+        "timestamp": "2026-11-29T00:06:35Z"
+      },
+      {
+        "version": "0.1.23.0",
+        "changelog": "- Requests and Logbook no longer appear in the admin dashboard's side menu (they stay in the normal menu and header)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.23.0.zip",
+        "checksum": "4f642a3822ade5663f87bc9666fbc465",
+        "timestamp": "2026-11-28T23:09:14Z"
+      },
+      {
+        "version": "0.1.22.0",
+        "changelog": "- Samsung TV fixes: the featured carousel image and the Requests and Logbook pages stayed empty on older TV browsers (Chromium 85: no CSS `inset`). Fallbacks for `aspect-ratio` and `color-mix` there too.\n- Featured carousel in Jellyfin's TV layout: buttons no longer overlap the thumbnails; the empty space the Media Bar plugin reserved under it is gone.\n- TV layout: the page title no longer runs over the logo.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.22.0.zip",
+        "checksum": "957a41bc751246c182cab7e686e26f99",
+        "timestamp": "2026-11-26T22:49:34Z"
+      },
+      {
+        "version": "0.1.21.0",
+        "changelog": "- Samsung TV (Apps2Samsung fork): newer TVs now run the server's copy of the plugin, so plugin updates reach the TV without reinstalling. Older TVs keep the copy built into the app.\n- Samsung TV: trailers in the featured carousel (background and full screen) play through Apps2Samsung's \"Fix YouTube Plugin\" helper when that option was on at install.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.21.0.zip",
+        "checksum": "7aa3aaeaf3469977b508ffa6c2ea6020",
+        "timestamp": "2026-11-26T21:10:06Z"
+      },
+      {
+        "version": "0.1.20.0",
+        "changelog": "- Works when bundled into an app (Hai Media fork of Apps2Samsung for Samsung TVs): files load from the app, no self-reload, no YouTube trailers there.\n- New anonymous list of the browser files (/HaiMedia/web/files.json) for such apps.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.20.0.zip",
+        "checksum": "24661aa72c87df57f9de59e9f350296c",
+        "timestamp": "2026-11-26T19:26:46Z"
+      },
+      {
+        "version": "0.1.19.0",
+        "changelog": "- Fix: the featured carousel was darker than intended, and the show page in Requests got the carousel's card frame (a big empty \"banner\"). Both used the same style names; the carousel now has its own.\n- Requests show page: seasons are now posters in a row (with their status), like the app, instead of a plain list.\n- Featured carousel: a trailer button (film strip) when the title has a trailer; it opens the trailer full screen with sound.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.19.0.zip",
+        "checksum": "2c1fd00f493761d33e5f83a5bddc3112",
+        "timestamp": "2026-11-26T15:55:35Z"
+      },
+      {
+        "version": "0.1.18.0",
+        "changelog": "- Featured carousel: the trailer sound is always off when a trailer starts; turning it on only counts for that one trailer.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.18.0.zip",
+        "checksum": "1b8a6047f62d3d94dfac3c35034e366e",
+        "timestamp": "2026-11-26T15:33:01Z"
+      },
+      {
+        "version": "0.1.17.0",
+        "changelog": "- Featured carousel: after a few seconds a muted trailer plays behind the text (when the title has a YouTube trailer), with a button to turn the sound on. Not on phones or with data saver; can be turned off in the plugin settings.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.17.0.zip",
+        "checksum": "dcc69b2b1690f403cb9c015e1db43e4c",
+        "timestamp": "2026-11-26T15:25:20Z"
+      },
+      {
+        "version": "0.1.16.0",
+        "changelog": "- Featured carousel: no zoom effect any more, and the image is a bit brighter (lighter shading).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.16.0.zip",
+        "checksum": "407b47da0da062bcf52a488e6ce138fd",
+        "timestamp": "2026-11-26T15:17:48Z"
+      },
+      {
+        "version": "0.1.15.0",
+        "changelog": "- New: featured carousel at the top of the home page (replaces the Media Bar plugin; that one is hidden while this is on).\n- A mix of your own picks (continue watching, next up, recently added, favourites) and random titles you haven't seen yet.\n- Sharp backdrops at your screen size, title logo, framed card with a faint glow in the colour of the image.\n- Smooth cross-fade with a slow zoom, pauses on hover, thumbnails (desktop) or dots (phone), \u2190/\u2192 and swipe.\n- Play (or \"Resume from \u2026\") starts right in the browser; More info and Favourite buttons.\n- Phones: the image stays uncropped with the text underneath.\n- Can be turned off in the plugin settings (\"Featured carousel\").",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.15.0.zip",
+        "checksum": "034a014e151af88d3efa7a996e60b04c",
+        "timestamp": "2026-11-26T15:09:58Z"
+      },
+      {
+        "version": "0.1.14.0",
+        "changelog": "- Series page: Studio/Genres and the language pickers now sit side by side (each half the width) instead of below each other.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.14.0.zip",
+        "checksum": "4502cedf381b10c2200142b64110087c",
+        "timestamp": "2026-11-26T14:11:33Z"
+      },
+      {
+        "version": "0.1.13.0",
+        "changelog": "- Fix: \"New on <server>\" showed episode stills and episode titles. New episodes now show the series poster and name, with \"S1:E9 - Title\" underneath (like Jellyfin's own row).\n- Requests page: \"Because you watched\" only shows titles that aren't on your server yet (also not partly). The home page rows, search and the other rows still show everything.\n- Home page: \"New seasons\" removed (it stays on the Requests page).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.13.0.zip",
+        "checksum": "272bdc5b96c982dd7e5a03a79b57aa6e",
+        "timestamp": "2026-11-26T13:21:19Z"
+      },
+      {
+        "version": "0.1.12.0",
+        "changelog": "- Home page: one \"New on <server>\" row with a filter chip per library, instead of a separate \"Recently Added\" row for every library. Your last chosen filter is remembered.\n- Works without Jellyseerr too (the Jellyseerr rows still need it).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.12.0.zip",
+        "checksum": "7a4f5773883515624d5dc09c65290b4d",
+        "timestamp": "2026-11-26T12:37:07Z"
+      },
+      {
+        "version": "0.1.11.0",
+        "changelog": "- Home page: Hai Media rows now come after Next Up (they sat between Continue Watching and Next Up).\n- Home page: Hai Media cards are the same size as Jellyfin's own posters and thumbnails.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.11.0.zip",
+        "checksum": "f86e5c09f0de1f82b474fbe87b98fd8b",
+        "timestamp": "2026-11-26T10:30:41Z"
+      },
+      {
+        "version": "0.1.10.0",
+        "changelog": "- Series page: choose audio and subtitle language for all episodes.\n- Fix: picking audio and subtitles quickly after each other could lose the first choice.\n- On phones the language cards use the full width.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.10.0.zip",
+        "checksum": "d1eb048d77a447a7f135a83c58a51943",
+        "timestamp": "2026-11-25T22:59:48Z"
+      },
+      {
+        "version": "0.1.9.0",
+        "changelog": "- After a plugin update, open browser tabs reload once by themselves so they run the new version (not during video playback).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.9.0.zip",
+        "checksum": "0d6fcf36c0c16655c3869692dc17cc49",
+        "timestamp": "2026-11-25T22:37:49Z"
+      },
+      {
+        "version": "0.1.8.0",
+        "changelog": "- Crunchyroll added to the networks on the Requests page.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.8.0.zip",
+        "checksum": "4eeadddd08337604da48d7f22ae4a30c",
+        "timestamp": "2026-11-25T22:05:39Z"
+      },
+      {
+        "version": "0.1.7.0",
+        "changelog": "- Fix: on phones, Requests and Logbook showed the desktop header instead of the menu button.\n- Pages now live at #/home?hm=\u2026; old links still work.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.7.0.zip",
+        "checksum": "de78ed47d7541231da4ae73c23bbba0a",
+        "timestamp": "2026-11-25T21:56:09Z"
+      },
+      {
+        "version": "0.1.6.0",
+        "changelog": "- Fix: menu buttons flickered when you hovered over them.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.6.0.zip",
+        "checksum": "dafb952d35e9ea8f8d8f12ed262183a6",
+        "timestamp": "2026-11-25T21:40:59Z"
+      },
+      {
+        "version": "0.1.5.0",
+        "changelog": "- Netflix Top 10 shows both shows and movies.\n- Network pages are themed and use the full page.\n- Requests now comes before Logbook in the menu (fixed menu order).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.5.0.zip",
+        "checksum": "48c5048a822cc1d71561e5d9813a138f",
+        "timestamp": "2026-11-25T21:23:49Z"
+      },
+      {
+        "version": "0.1.4.0",
+        "changelog": "- Requests: new \"My requests\" tab with active downloads and the status of your requests (pending, approved, available, declined).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.4.0.zip",
+        "checksum": "382a9fc248c13021016e926a7d95ec45",
+        "timestamp": "2026-11-25T21:05:59Z"
+      },
+      {
+        "version": "0.1.3.0",
+        "changelog": "- Pages use the full width; rows run to the edge of the screen.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.3.0.zip",
+        "checksum": "fda0d2b785be5a9c3369246423186747",
+        "timestamp": "2026-11-25T20:55:24Z"
+      },
+      {
+        "version": "0.1.2.0",
+        "changelog": "- Works without the File Transformation plugin: Hai Media now adds itself to the web page.\n- Settings page shows whether it is active in the web page.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.2.0.zip",
+        "checksum": "4ff70b5c15cc63378056143f3faeae99",
+        "timestamp": "2026-11-25T20:03:56Z"
+      },
+      {
+        "version": "0.1.1.0",
+        "changelog": "- Requests page: discover, search and request movies and shows via Jellyseerr.\n- Extra rows on the home page and a Logbook page (what you watched).\n- Styling that matches the Hai Media theme.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.1.0.zip",
+        "checksum": "7e0b3da70b582b81e0c515c89e7ea7d8",
+        "timestamp": "2026-11-25T17:54:46Z"
+      },
+      {
+        "version": "0.1.0.0",
+        "changelog": "- First version: settings page, Jellyseerr proxy, audio/subtitle language per series (shared with the Android app).",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.0.0.zip",
+        "checksum": "5a1fc1327ffd563c6baffa2a86878473",
+        "timestamp": "2026-11-25T17:38:37Z"
+      }
+    ],
+    "name": "Hai Media",
+    "description": "Makes the Jellyfin web page feel like the Hai Media app.",
+    "overview": "Requests (Jellyseerr/Overseerr), home rows, logbook and per-series audio/subtitle language in the web page. Needs the File Transformation plugin (https://www.iamparadox.dev/jellyfin/plugins/manifest.json).",
+    "owner": "Hai Media",
+    "category": "General",
+    "imageUrl": "https://haimedia.nl/jellyfin/plugin/hai-media.png"
+  }
+]

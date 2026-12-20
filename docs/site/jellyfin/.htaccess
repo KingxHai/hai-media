@@ -1,0 +1,7 @@
+# The theme is pulled in with @import from Jellyfin's custom CSS, so browsers can't be told about a new version
+# through the URL. Without Cache-Control they guessed a lifetime of hours; now they revalidate every time (cheap 304).
+<IfModule mod_headers.c>
+  <FilesMatch "\.css$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

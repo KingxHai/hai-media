@@ -1,0 +1,37 @@
+@font-face{font-family:Bricolage;src:url(fonts/bricolage_grotesque.ttf);font-display:swap}
+@font-face{font-family:Atkinson;src:url(fonts/atkinson_next.ttf);font-display:swap}
+@font-face{font-family:AtkMono;src:url(fonts/atkinson_mono.ttf);font-display:swap}
+:root{--abyss:#06121A;--diep:#11252E;--diep2:#183340;--schuim:#E6F1F2;--nevel:#8BA3AA;--bio:#4FE0C1;--outline:#2A4752}
+*{box-sizing:border-box}
+html{background:var(--abyss)}
+body{margin:0;color:var(--schuim);font:400 18px/1.6 Atkinson,system-ui,sans-serif;
+  background:radial-gradient(900px 600px at 85% -10%,#123947 0%,transparent 60%),var(--abyss)}
+a{color:var(--bio)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px Bricolage;color:var(--schuim);text-decoration:none}
+.brand img{width:30px;height:30px}
+.brand b{color:var(--bio)}
+nav a{color:var(--nevel);text-decoration:none;margin-left:18px;font-size:16px}
+nav a:hover{color:var(--schuim)}
+h1{font:800 clamp(40px,7vw,72px)/1.02 Bricolage;letter-spacing:-1.5px;margin:48px 0 18px}
+h1 em,h2 em{font-style:normal;color:var(--bio)}
+h2{font:800 32px/1.15 Bricolage;letter-spacing:-.5px;margin:56px 0 12px}
+h3{font:700 20px Bricolage;margin:28px 0 6px}
+.lead{font-size:21px;color:var(--nevel);max-width:640px}
+.cta{display:inline-flex;align-items:center;gap:10px;margin-top:26px;background:var(--bio);color:var(--abyss);
+  font:700 18px Bricolage;padding:14px 24px;border-radius:999px;text-decoration:none}
+.cta.soft{background:transparent;color:var(--schuim);border:1px solid var(--outline);margin-left:10px}
+.note{font:500 14px AtkMono;color:var(--nevel);margin-top:12px}
+.shots{display:flex;gap:16px;overflow-x:auto;padding:36px 0 8px;scroll-snap-type:x mandatory}
+.shots img{height:440px;border-radius:18px;scroll-snap-align:start;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--diep);border:1px solid var(--outline);border-radius:20px;padding:20px 22px}
+.card h3{margin-top:0}
+.card p{margin:0;color:var(--nevel);font-size:16px}
+.prose{max-width:720px}
+.prose li{margin:6px 0}
+.wave{display:block;width:100%;height:22px;margin:40px 0 0}
+footer{color:var(--nevel);font-size:14px;padding:28px 0 48px}
+footer a{color:var(--nevel)}
+@media (max-width:600px){nav a{margin-left:12px;font-size:15px}.cta.soft{margin-left:0;margin-top:10px}.shots img{height:360px}}

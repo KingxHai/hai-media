@@ -1,0 +1,24 @@
+Android Software Development Kit License Agreement
+
+The Google Play services client libraries used by Hai Media for Chromecast support
+(play-services-cast-framework, play-services-cast, play-services-base,
+play-services-basement, play-services-tasks and play-services-flags) are made
+available by Google LLC under the Android Software Development Kit License
+Agreement. They are proprietary (not open source) and are distributed in binary
+form only.
+
+The full text of the agreement is published by Google at:
+https://developer.android.com/studio/terms
+
+These libraries only talk to the Google Play services app on the device. On a
+device without Google Play services, Hai Media does not use them and the cast
+button is not shown.
+
+---
+
+Android Software Development Kit License Agreement (Licentieovereenkomst)
+
+De Google Play-services-bibliotheken voor Chromecast in Hai Media vallen onder de
+Android Software Development Kit License Agreement van Google LLC. Ze zijn niet
+open source en worden alleen als binaire bestanden meegeleverd. Volledige tekst:
+https://developer.android.com/studio/terms

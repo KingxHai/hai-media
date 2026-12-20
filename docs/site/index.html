@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hai Media · The Jellyfin player for Android</title>
+<meta name="description" content="Hai Media is a fast, modern Android player for Jellyfin, with the player at its heart.">
+<link rel="icon" href="img/favicon.png"><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+<header><a class="brand" href="./"><img src="img/logo.svg" alt=""><span><b>Hai</b> Media</span></a><nav><a href="./#features">Features</a><a href="./#support">Support</a><a href="privacy.html">Privacy</a></nav></header>
+<main>
+<h1>The Jellyfin player with the player at its <em>heart</em></h1>
+<p class="lead">Hai Media is a fast, modern Android app for Jellyfin, on your own server or one you were invited to. It plays almost every file directly, downloads for offline viewing, casts to your TV, and looks calm and clear while doing it.</p>
+<a class="cta" href="#get">Get Hai Media</a><a class="cta soft" href="#support">Support</a>
+<div class="shots" aria-label="Screenshots">
+<img src="img/01-player.jpg" alt="The player with a seek dial and live previews">
+<img src="img/02-anywhere.jpg" alt="Download to watch offline and cast to your TV">
+<img src="img/03-home.jpg" alt="Home screen with continue watching">
+<img src="img/04-languages.jpg" alt="Audio and subtitle choice per series">
+<img src="img/05-season.jpg" alt="Episode page with the whole season">
+<img src="img/06-your-home.jpg" alt="Build your own home rows">
+<img src="img/07-logbook.jpg" alt="Viewing logbook with hours and genres">
+</div>
+<svg class="wave" viewBox="0 0 1040 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11 Q13 3 26 11 T52 11 T78 11 T104 11 T130 11 T156 11 T182 11 T208 11 T234 11 T260 11 T286 11 T312 11 T338 11 T364 11 T390 11 T416 11 T442 11 T468 11 T494 11 T520 11 T546 11 T572 11 T598 11 T624 11 T650 11 T676 11 T702 11 T728 11 T754 11 T780 11 T806 11 T832 11 T858 11 T884 11 T910 11 T936 11 T962 11 T988 11 T1014 11 T1040 11" fill="none" stroke="#2A4752" stroke-width="2"/></svg>
+<h2 id="features">What makes it <em>different</em></h2>
+<div class="grid">
+<div class="card"><h3>Plays almost everything</h3><p>Two engines, Media3 and mpv. HDR, Dolby Vision, 10-bit anime, styled subtitles and audio passthrough, directly, without waiting for your server to convert.</p></div>
+<div class="card"><h3>A player that feels right</h3><p>Seek with a dial and live previews, skip intros and credits, next episode with a countdown, picture-in-picture and a rotation lock. Subtitles move out of the way of the controls.</p></div>
+<div class="card"><h3>Watch offline</h3><p>Download films, episodes or a whole season, as the original file or a smaller 1080p or 720p version, subtitles included. Without internet the app opens your downloads, and what you watch syncs back later.</p></div>
+<div class="card"><h3>Cast to your TV</h3><p>Send anything to a Chromecast or Google TV. Your phone stays the remote, with seeking, audio, subtitles and the next episode.</p></div>
+<div class="card"><h3>Your languages, per series</h3><p>Choose audio and subtitles once; every next episode follows.</p></div>
+<div class="card"><h3>Your home, your way</h3><p>Build your own rows. They are saved in your Jellyfin account, so they are the same on every device.</p></div>
+<div class="card"><h3>Honest about quality</h3><p>See exactly how a file plays and why the server converts, with data use per hour when you are on mobile data.</p></div>
+<div class="card"><h3>Private by design</h3><p>No account with us, no ads, no tracking. Everything goes only to the servers you set up yourself.</p></div>
+</div>
+<h2 id="get">Get <em>Hai Media</em></h2>
+<p class="prose">Hai Media is coming to Google Play. You need access to a Jellyfin server (version 10.10 or newer), yours or one you were invited to, or you can try the public Jellyfin demo server from inside the app.</p>
+<h2 id="support"><em>Support</em></h2>
+<div class="prose">
+<p>Questions, a bug, or an idea? Mail <a href="mailto:support@haimedia.nl">support@haimedia.nl</a>. It helps if you include your phone model, the app version (Settings → About) and, for playback problems, a screenshot of <em>More → Playback info</em> in the player.</p>
+<h3>The app can't find my server</h3>
+<p>Use the full address you use in a browser, for example <code>https://jellyfin.example.com</code> or <code>http://192.168.1.10:8096</code>. On mobile data, a home address (192.168…) only works with a VPN.</p>
+<h3>A file stutters or the server converts it</h3>
+<p>Open <em>More → Playback info</em> in the player: it explains why. Try the other engine under <em>More → Player</em>, or lower the quality.</p>
+<h3>Downloads don't work</h3>
+<p>Your server administrator has to allow downloads for your account (Jellyfin dashboard → Users → your account → <em>Allow media downloading</em>). By default Hai Media only downloads over Wi-Fi; you can change that under Settings → Downloads.</p>
+<h3>My Chromecast can't play something</h3>
+<p>The Chromecast fetches the video from your server itself, so it must be able to reach the server address you use in the app. A home address (192.168…) works when the Chromecast is on the same network. If you use a reverse proxy, make sure it passes Jellyfin's CORS headers, otherwise subtitles may not show.</p>
+<h3>How do I delete my data?</h3>
+<p>Sign out in the app (Me → Sign out) or uninstall it; downloads are removed with the app. Hai Media keeps nothing anywhere else. See the <a href="privacy.html">privacy policy</a>.</p>
+</div>
+</main>
+<svg class="wave" viewBox="0 0 1040 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 11 Q13 3 26 11 T52 11 T78 11 T104 11 T130 11 T156 11 T182 11 T208 11 T234 11 T260 11 T286 11 T312 11 T338 11 T364 11 T390 11 T416 11 T442 11 T468 11 T494 11 T520 11 T546 11 T572 11 T598 11 T624 11 T650 11 T676 11 T702 11 T728 11 T754 11 T780 11 T806 11 T832 11 T858 11 T884 11 T910 11 T936 11 T962 11 T988 11 T1014 11 T1040 11" fill="none" stroke="#2A4752" stroke-width="2"/></svg>
+<footer>Hai Media is free software under the GPL-3.0 licence. Not affiliated with the Jellyfin project. · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="mailto:support@haimedia.nl">support@haimedia.nl</a></footer>
+</div></body></html>

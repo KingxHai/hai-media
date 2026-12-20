@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: geen login-token of Seerr-cookie in de Google-back-up of bij overzetten naar een nieuw toestel -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/session.preferences_pb" />
+        <exclude domain="file" path="datastore/seerr.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/session.preferences_pb" />
+        <exclude domain="file" path="datastore/seerr.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

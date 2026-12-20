@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Hai Media</title>
+</head>
+<body>
+<div id="HaiMediaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="HaiMediaConfigForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle" data-hm="title">Hai Media for Web</h2>
+                    <p data-hm="intro"></p>
+                    <div id="hmStatus" class="fieldDescription" style="padding:.8em 1em;border-radius:.6em;margin:1em 0;"></div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-hm="seerrTitle"></h3>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="url" id="SeerrUrl" label="Jellyseerr / Overseerr URL" placeholder="https://requests.example.com" />
+                        <div class="fieldDescription" data-hm="seerrUrlHelp"></div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="SeerrApiKey" label="API key" autocomplete="off" />
+                        <div class="fieldDescription" data-hm="seerrKeyHelp"></div>
+                    </div>
+                    <button is="emby-button" type="button" id="hmTestSeerr" class="raised button-alt"><span data-hm="test"></span></button>
+                    <span id="hmTestResult" style="margin-left:1em;"></span>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-hm="sonarrTitle"></h3>
+                    <div class="fieldDescription" data-hm="sonarrIntro" style="margin-bottom:1em;"></div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="url" id="SonarrUrl" label="Sonarr URL" placeholder="http://192.168.1.10:8989" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="SonarrApiKey" label="Sonarr API key" autocomplete="off" />
+                        <div class="fieldDescription" data-hm="sonarrKeyHelp"></div>
+                    </div>
+                    <button is="emby-button" type="button" id="hmTestSonarr" class="raised button-alt"><span data-hm="test"></span></button>
+                    <span id="hmSonarrResult" style="margin-left:1em;"></span>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-hm="featuresTitle"></h3>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableRequests" /><span data-hm="fRequests"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableHero" /><span data-hm="fHero"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableHeroTrailers" /><span data-hm="fHeroTrailers"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableHome" /><span data-hm="fHome"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableLogbook" /><span data-hm="fLogbook"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableSeriesTracks" /><span data-hm="fTracks"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableDemo" /><span data-hm="fDemo"></span></label></div>
+                    <div class="fieldDescription" data-hm="reloadHelp"></div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span data-hm="save"></span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pluginId = 'cc8db610-3d4b-4d6b-9eec-bf08346d05b5';
+            var nl = (document.documentElement.lang || '').toLowerCase().indexOf('nl') === 0;
+            var T = {
+                intro: ['Laat de Jellyfin-webpagina aanvoelen als de Hai Media-app: aanvragen, rijen op de startpagina, het logboek en audio-/ondertiteltaal per serie.',
+                        'Makes the Jellyfin web page feel like the Hai Media app: requests, home rows, the logbook and audio/subtitle language per series.'],
+                seerrTitle: ['Aanvragen (Jellyseerr / Overseerr)', 'Requests (Jellyseerr / Overseerr)'],
+                seerrUrlHelp: ['Het adres zoals de server het bereikt (zonder /api/v1).', 'The address as the server reaches it (without /api/v1).'],
+                seerrKeyHelp: ['Jellyseerr → Instellingen → Algemeen → API-sleutel. Blijft op de server; browsers zien hem nooit. Gebruikers worden via hun Jellyfin-account aan hun Seerr-account gekoppeld.',
+                               'Jellyseerr → Settings → General → API key. Stays on the server; browsers never see it. Users are matched to their Seerr account through their Jellyfin account.'],
+                test: ['Verbinding testen', 'Test connection'],
+                featuresTitle: ['Onderdelen', 'Features'],
+                fRequests: ['Aanvragen', 'Requests'],
+                fHome: ['Startpagina-rijen', 'Home rows'],
+                fLogbook: ['Logboek', 'Logbook'],
+                fHeroTrailers: ['… met trailer op de achtergrond (zonder geluid; niet op telefoons)', '… with a muted trailer in the background (not on phones)'],
+                fHero: ['Uitgelicht bovenaan de startpagina (vervangt Media Bar)', 'Featured carousel on the home page (replaces Media Bar)'],
+                fTracks: ['Audio- en ondertiteltaal per serie', 'Audio and subtitle language per series'],
+                fDemo: ['Demopagina (voor ontwikkelaars)', 'Demo page (for developers)'],
+                reloadHelp: ['Na opslaan: herlaad de webpagina om het effect te zien.', 'After saving: reload the web page to see the effect.'],
+                save: ['Opslaan', 'Save'],
+                okFt: ['Hai Media is actief in de webpagina.', 'Hai Media is active in the web page.'],
+                waitFt: ['Hai Media voegt zichzelf toe aan de webpagina zodra die wordt geladen. Laad de webpagina opnieuw (Ctrl+F5).', 'Hai Media adds itself to the web page when it loads. Reload the web page (Ctrl+F5).'],
+                noFt: ['De plugin "File Transformation" ontbreekt. Voeg de repository https://www.iamparadox.dev/jellyfin/plugins/manifest.json toe, installeer File Transformation en herstart de server.',
+                       'The "File Transformation" plugin is missing. Add the repository https://www.iamparadox.dev/jellyfin/plugins/manifest.json, install File Transformation and restart the server.'],
+                testOk: ['Verbonden: %s gebruikers gekoppeld aan Jellyfin.', 'Connected: %s users linked to Jellyfin.'],
+                testFail: ['Mislukt: ', 'Failed: '],
+                apiKey: ['API-sleutel', 'API key'],
+                sonarrTitle: ['Sonarr (optioneel)', 'Sonarr (optional)'],
+                sonarrIntro: ['Voor opruimen in de Hai Media-app: als je daar een seizoen verwijdert, volgt Sonarr dat seizoen niet meer (anders downloadt hij het opnieuw). Alleen beheerders kunnen dit gebruiken.',
+                              'For cleaning up in the Hai Media app: when you delete a season there, Sonarr stops following it (otherwise it downloads it again). Only administrators can use this.'],
+                sonarrKeyHelp: ['Sonarr → Settings → General → Security → API Key. Blijft op de server; apps en browsers zien hem nooit.',
+                                'Sonarr → Settings → General → Security → API Key. Stays on the server; apps and browsers never see it.'],
+                sonarrOk: ['Verbonden met Sonarr %s.', 'Connected to Sonarr %s.']
+            };
+            function t(k) { return T[k][nl ? 0 : 1]; }
+            var page = document.querySelector('#HaiMediaConfigPage');
+            page.querySelectorAll('[data-hm]').forEach(function (el) { var k = el.getAttribute('data-hm'); if (T[k]) el.textContent = t(k); });
+            var ids = ['SeerrUrl', 'SeerrApiKey', 'SonarrUrl', 'SonarrApiKey'];
+            var flags = ['EnableRequests', 'EnableHero', 'EnableHeroTrailers', 'EnableHome', 'EnableLogbook', 'EnableSeriesTracks', 'EnableDemo'];
+
+            function loadStatus() {
+                var box = page.querySelector('#hmStatus');
+                ApiClient.getJSON(ApiClient.getUrl('HaiMedia/Status')).then(function (s) {
+                    // Works with or without File Transformation (request-time injection is built in since 0.1.2)
+                    var ok = s.requestTimeInjection || (s.fileTransformation && s.injected);
+                    box.textContent = (ok ? t('okFt') : t('waitFt')) + '  (v' + s.version + ')';
+                    box.style.background = ok ? 'rgba(80,200,170,.15)' : 'rgba(255,120,80,.18)';
+                });
+            }
+
+            page.addEventListener('pageshow', function () {
+                var keyLabel = page.querySelector('#SeerrApiKey').closest('.inputContainer').querySelector('label');
+                if (keyLabel) keyLabel.textContent = t('apiKey');
+                Dashboard.showLoadingMsg();
+                loadStatus();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    ids.forEach(function (id) { page.querySelector('#' + id).value = c[id] || ''; });
+                    flags.forEach(function (id) { page.querySelector('#' + id).checked = !!c[id]; });
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            page.querySelector('#hmTestSeerr').addEventListener('click', function () {
+                var out = page.querySelector('#hmTestResult');
+                out.textContent = '…';
+                ApiClient.ajax({
+                    type: 'POST', url: ApiClient.getUrl('HaiMedia/SeerrTest'), contentType: 'application/json', dataType: 'json',
+                    data: JSON.stringify({ url: page.querySelector('#SeerrUrl').value, apiKey: page.querySelector('#SeerrApiKey').value })
+                }).then(function (r) {
+                    out.textContent = r.ok ? t('testOk').replace('%s', r.message) : t('testFail') + r.message;
+                }, function () { out.textContent = t('testFail') + 'HTTP'; });
+            });
+
+            page.querySelector('#hmTestSonarr').addEventListener('click', function () {
+                var out = page.querySelector('#hmSonarrResult');
+                out.textContent = '…';
+                ApiClient.ajax({
+                    type: 'POST', url: ApiClient.getUrl('HaiMedia/SonarrTest'), contentType: 'application/json', dataType: 'json',
+                    data: JSON.stringify({ url: page.querySelector('#SonarrUrl').value, apiKey: page.querySelector('#SonarrApiKey').value })
+                }).then(function (r) {
+                    out.textContent = r.ok ? t('sonarrOk').replace('%s', r.message) : t('testFail') + r.message;
+                }, function () { out.textContent = t('testFail') + 'HTTP'; });
+            });
+
+            page.querySelector('#HaiMediaConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    ids.forEach(function (id) { c[id] = page.querySelector('#' + id).value.trim(); });
+                    flags.forEach(function (id) { c[id] = page.querySelector('#' + id).checked; });
+                    ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
+                        Dashboard.processPluginConfigurationUpdateResult(r);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

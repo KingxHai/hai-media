@@ -1,0 +1,301 @@
+{
+  "_comment": "Handmatig bijgehouden (geen Google oss-licenses-plugin). Nieuwe dependency? Voeg hem hier toe; LicensesTest controleert dat elk licentiebestand bestaat. Lijst van alle artefacten: ./gradlew :app:dependencies --configuration playReleaseRuntimeClasspath",
+  "libraries": [
+    {
+      "name": "AndroidX Media3 (ExoPlayer, HLS, Session, UI, Cast)",
+      "version": "1.11.1",
+      "by": "The Android Open Source Project",
+      "license": "Apache-2.0",
+      "url": "https://github.com/androidx/media"
+    },
+    {
+      "name": "Jetpack Compose (UI, Foundation, Material 3, Material Icons)",
+      "version": "BOM 2026.09.00",
+      "by": "The Android Open Source Project",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/compose"
+    },
+    {
+      "name": "AndroidX (Core, Activity, AppCompat, Lifecycle, MediaRouter, Navigation, DataStore, Palette, Window, Startup, WorkManager, …)",
+      "version": "",
+      "by": "The Android Open Source Project",
+      "license": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx"
+    },
+    {
+      "name": "Compose Multiplatform",
+      "version": "1.12.0",
+      "by": "JetBrains s.r.o.",
+      "license": "Apache-2.0",
+      "url": "https://github.com/JetBrains/compose-multiplatform",
+      "note_nl": "Onderdelen die Coil gebruikt",
+      "note_en": "Parts used by Coil"
+    },
+    {
+      "name": "Kotlin standard library",
+      "version": "2.4.20",
+      "by": "JetBrains s.r.o. and Kotlin Programming Language contributors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/JetBrains/kotlin"
+    },
+    {
+      "name": "kotlinx.coroutines",
+      "version": "1.11.0",
+      "by": "JetBrains s.r.o. and contributors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines"
+    },
+    {
+      "name": "kotlinx.serialization",
+      "version": "1.11.0",
+      "by": "JetBrains s.r.o. and contributors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.serialization"
+    },
+    {
+      "name": "kotlinx atomicfu",
+      "version": "0.28.0",
+      "by": "JetBrains s.r.o. and contributors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx-atomicfu"
+    },
+    {
+      "name": "JetBrains Java Annotations",
+      "version": "23.0.0",
+      "by": "JetBrains s.r.o.",
+      "license": "Apache-2.0",
+      "url": "https://github.com/JetBrains/java-annotations"
+    },
+    {
+      "name": "Jellyfin Kotlin SDK",
+      "version": "1.9.4",
+      "by": "Jellyfin contributors",
+      "license": "LGPL-3.0",
+      "url": "https://github.com/jellyfin/jellyfin-sdk-kotlin",
+      "note_nl": "LGPL-3.0 bouwt voort op de GPL-3.0; beide teksten staan in deze lijst.",
+      "note_en": "LGPL-3.0 builds on the GPL-3.0; both texts are included in this list."
+    },
+    {
+      "name": "Jellyfin Media3 FFmpeg decoder",
+      "version": "1.9.0+1",
+      "by": "Jellyfin contributors, The Android Open Source Project",
+      "license": "GPL-3.0",
+      "url": "https://github.com/jellyfin/jellyfin-androidx-media",
+      "note_nl": "Bevat FFmpeg (https://ffmpeg.org), gebouwd onder de GPL.",
+      "note_en": "Includes FFmpeg (https://ffmpeg.org), built under the GPL."
+    },
+    {
+      "name": "libmpv for Android",
+      "version": "1.1.0",
+      "by": "jdtech and contributors",
+      "license": "GPL-3.0",
+      "url": "https://github.com/jarnedemeulemeester/libmpv-android",
+      "note_nl": "GPL-3.0 of later. Bevat mpv (https://mpv.io), FFmpeg, libass, libplacebo, HarfBuzz, FreeType, FriBidi en dav1d, elk onder hun eigen vrije licentie (GPL/LGPL/ISC/MIT/BSD/FTL).",
+      "note_en": "GPL-3.0 or later. Includes mpv (https://mpv.io), FFmpeg, libass, libplacebo, HarfBuzz, FreeType, FriBidi and dav1d, each under its own free licence (GPL/LGPL/ISC/MIT/BSD/FTL)."
+    },
+    {
+      "name": "libass-android (ass-media, ass-kt)",
+      "version": "0.5.1",
+      "by": "peerless2012",
+      "license": "MIT",
+      "url": "https://github.com/peerless2012/libass-android",
+      "note_nl": "Bevat libass (ISC), FreeType, HarfBuzz en FriBidi.",
+      "note_en": "Includes libass (ISC), FreeType, HarfBuzz and FriBidi."
+    },
+    {
+      "name": "dovi_tool / dolby_vision (Dolby Vision RPU)",
+      "version": "3.4.0",
+      "by": "Copyright (c) 2026 quietvoid",
+      "license": "MIT",
+      "url": "https://github.com/quietvoid/dovi_tool",
+      "note_nl": "Geporteerd naar Kotlin: het lezen, omzetten (profiel 7 → 8.1) en schrijven van de Dolby Vision-RPU.",
+      "note_en": "Ported to Kotlin: reading, converting (profile 7 → 8.1) and writing the Dolby Vision RPU."
+    },
+    {
+      "name": "libass",
+      "version": "",
+      "by": "libass contributors",
+      "license": "ISC",
+      "url": "https://github.com/libass/libass"
+    },
+    {
+      "name": "Coil",
+      "version": "3.6.3",
+      "by": "Coil Contributors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/coil-kt/coil"
+    },
+    {
+      "name": "android-youtube-player",
+      "version": "13.1.0",
+      "by": "Pierfrancesco Soffritti",
+      "license": "Apache-2.0",
+      "url": "https://github.com/PierfrancescoSoffritti/android-youtube-player",
+      "note_nl": "Trailers (YouTube IFrame-speler)",
+      "note_en": "Trailers (YouTube IFrame player)"
+    },
+    {
+      "name": "OkHttp",
+      "version": "5.5.1",
+      "by": "Square, Inc.",
+      "license": "Apache-2.0",
+      "url": "https://github.com/square/okhttp"
+    },
+    {
+      "name": "Okio",
+      "version": "3.18.1",
+      "by": "Square, Inc.",
+      "license": "Apache-2.0",
+      "url": "https://github.com/square/okio"
+    },
+    {
+      "name": "Guava",
+      "version": "33.3.1-android",
+      "by": "The Guava Authors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/guava"
+    },
+    {
+      "name": "Google Play services (Cast framework, Cast, Base, Basement, Tasks, Flags)",
+      "version": "22.3.1 / 18.x",
+      "by": "Google LLC",
+      "license": "Android-SDK",
+      "url": "https://developers.google.com/cast/docs/android_sender",
+      "note_nl": "Alleen voor Chromecast; niet open source. Zonder Google Play-services niet gebruikt.",
+      "note_en": "Only for Chromecast; not open source. Not used without Google Play services."
+    },
+    {
+      "name": "Google Play In-App Review (review, review-ktx, core-common)",
+      "version": "2.0.2",
+      "by": "Google LLC",
+      "license": "Play-Core",
+      "url": "https://developer.android.com/guide/playcore/in-app-review",
+      "note_nl": "Alleen in de versie uit Google Play: vraagt één keer om een beoordeling. Niet open source.",
+      "note_en": "Only in the Google Play version: asks once for a rating. Not open source."
+    },
+    {
+      "name": "Google Android DataTransport + Firebase Encoders",
+      "version": "3.1.3 / 17.0.0",
+      "by": "Google LLC",
+      "license": "Apache-2.0",
+      "url": "https://github.com/firebase/firebase-android-sdk",
+      "note_nl": "Meegeleverd door Play-services Cast",
+      "note_en": "Pulled in by Play services Cast"
+    },
+    {
+      "name": "javax.inject",
+      "version": "1",
+      "by": "The JSR-330 Expert Group",
+      "license": "Apache-2.0",
+      "url": "https://github.com/javax-inject/javax-inject"
+    },
+    {
+      "name": "Accompanist Drawable Painter",
+      "version": "0.37.3",
+      "by": "The Android Open Source Project",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/accompanist"
+    },
+    {
+      "name": "kotlin-logging",
+      "version": "8.0.4",
+      "by": "Ohad Shai and contributors",
+      "license": "Apache-2.0",
+      "url": "https://github.com/oshai/kotlin-logging"
+    },
+    {
+      "name": "SLF4J API",
+      "version": "2.0.20",
+      "by": "Copyright (c) 2004-2025 QOS.ch Sarl (Switzerland)",
+      "license": "MIT",
+      "url": "https://www.slf4j.org"
+    },
+    {
+      "name": "Error Prone annotations",
+      "version": "2.28.0",
+      "by": "Google LLC",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/error-prone"
+    },
+    {
+      "name": "J2ObjC annotations",
+      "version": "3.0.0",
+      "by": "Google LLC",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/j2objc"
+    },
+    {
+      "name": "JSR 305 annotations",
+      "version": "3.0.2",
+      "by": "FindBugs",
+      "license": "Apache-2.0",
+      "url": "https://github.com/findbugsproject/findbugs"
+    },
+    {
+      "name": "JSpecify",
+      "version": "1.0.0",
+      "by": "The JSpecify Authors",
+      "license": "Apache-2.0",
+      "url": "https://jspecify.dev"
+    },
+    {
+      "name": "Checker Framework qualifiers",
+      "version": "3.43.0",
+      "by": "Copyright (c) 2004-present by the Checker Framework developers",
+      "license": "MIT",
+      "url": "https://checkerframework.org"
+    },
+    {
+      "name": "Bricolage Grotesque",
+      "version": "",
+      "by": "Copyright 2022 The Bricolage Grotesque Project Authors",
+      "license": "OFL-1.1",
+      "url": "https://github.com/ateliertriay/bricolage",
+      "note_nl": "Lettertype",
+      "note_en": "Font"
+    },
+    {
+      "name": "Atkinson Hyperlegible Next & Mono",
+      "version": "",
+      "by": "Copyright 2020-2024 Braille Institute of America, Inc.",
+      "license": "OFL-1.1",
+      "url": "https://www.brailleinstitute.org/freefont/",
+      "note_nl": "Lettertype",
+      "note_en": "Font"
+    }
+  ],
+  "licenses": {
+    "Apache-2.0": {
+      "name": "Apache License 2.0",
+      "file": "Apache-2.0.txt"
+    },
+    "GPL-3.0": {
+      "name": "GNU General Public License v3.0",
+      "file": "GPL-3.0.txt"
+    },
+    "LGPL-3.0": {
+      "name": "GNU Lesser General Public License v3.0",
+      "file": "LGPL-3.0.txt"
+    },
+    "MIT": {
+      "name": "MIT License",
+      "file": "MIT.txt"
+    },
+    "ISC": {
+      "name": "ISC License",
+      "file": "ISC.txt"
+    },
+    "OFL-1.1": {
+      "name": "SIL Open Font License 1.1",
+      "file": "OFL-1.1.txt"
+    },
+    "Android-SDK": {
+      "name": "Android Software Development Kit License",
+      "file": "Android-SDK-License.txt"
+    },
+    "Play-Core": {
+      "name": "Play Core Software Development Kit Terms of Service",
+      "file": "Play-Core-SDK-Terms.txt"
+    }
+  }
+}

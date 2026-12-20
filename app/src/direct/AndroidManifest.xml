@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kanaal "direct" (APK via de Home Hub): in-app updater. Wordt over src/main heen gelegd (Android TV-ingang staat in main). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- In-app updater: zelf een nieuwe APK aanbieden aan Android's installer -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <receiver android:name=".update.InstallReceiver" android:exported="false" />
+    </application>
+</manifest>

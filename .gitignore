@@ -1,0 +1,17 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+*.jks
+keystore.properties
+captures/
+
+# Output voor Hai (APK/AAB-kopieën, screenshots, rapporten): niet in git
+output/
+
+# web plugin (C#)
+web-plugin/server/**/bin/
+web-plugin/server/**/obj/
+web-plugin/dist/

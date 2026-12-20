@@ -1,0 +1,141 @@
+/* Hai Media for Web — featured carousel (hm-feat.js). GPL-3.0. */
+html.hm-feat-on #slides-container { display: none !important; }   /* the Media Bar plugin, if still installed */
+
+.hm-feat {
+  --_bio: #4FE0C1; --_schuim: #E6F1F2; --_nevel: #9FB7BC; --_abyss: #06121A;
+  position: relative; overflow: hidden; outline: 0; color: var(--_schuim);
+  /* Framed, like the featured card in the app: inset from the edges, rounded, a thin outline and a soft glow */
+  height: clamp(22rem, 60vh, 40rem);
+  margin: .6rem 3.3vw 1.6rem !important; width: auto !important; max-width: none !important;
+  padding: 0 !important; border-radius: 22px; border: 1px solid rgba(79, 224, 193, .22);
+  /* --hm-glow: average colour of the current image (hm-feat.js), very faint */
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 70px -6px rgba(var(--hm-glow, 79, 224, 193), .28);
+  border-color: rgba(var(--hm-glow, 79, 224, 193), .3);
+  transition: box-shadow 1.2s ease, border-color 1.2s ease;
+  isolation: isolate;
+}
+.hm-feat__stage, .hm-feat__img, .hm-feat__shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.hm-feat__img {
+  background-size: cover; background-position: center 22%; opacity: 0;
+  transition: opacity .9s ease;
+}
+.hm-feat__img--on { opacity: 1; }
+.hm-feat__shade {
+  background:
+    linear-gradient(to right, rgba(6, 18, 26, .82) 0%, rgba(6, 18, 26, .45) 30%, rgba(6, 18, 26, 0) 55%),
+    linear-gradient(to top, rgba(6, 18, 26, .7) 0%, rgba(6, 18, 26, .2) 22%, rgba(6, 18, 26, 0) 42%);
+}
+.hm-feat__body {
+  position: absolute; left: 3rem; bottom: 2.6rem; width: min(40rem, 46%);
+  display: flex; flex-direction: column; gap: .7rem;
+}
+.hm-feat__body--in > * { animation: hm-feat-in .6s cubic-bezier(.2, .7, .2, 1) both; }
+.hm-feat__body--in > :nth-child(2) { animation-delay: .05s; } .hm-feat__body--in > :nth-child(3) { animation-delay: .1s; }
+.hm-feat__body--in > :nth-child(4) { animation-delay: .15s; } .hm-feat__body--in > :nth-child(5) { animation-delay: .2s; }
+@keyframes hm-feat-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hm-feat__kicker { font: 600 .74rem/1 ui-monospace, "JetBrains Mono", monospace; letter-spacing: .22em; color: var(--_bio); }
+.hm-feat__logo { max-width: min(26rem, 100%); max-height: 9rem; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 4px 18px rgba(0, 0, 0, .5)); }
+.hm-feat__title { margin: 0; font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.05; font-weight: 800; text-shadow: 0 4px 22px rgba(0, 0, 0, .5); }
+.hm-feat__meta { font-size: .95rem; color: var(--_schuim); opacity: .9; }
+.hm-feat__overview { margin: 0; font-size: .98rem; line-height: 1.5; color: var(--_nevel); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hm-feat__actions { display: flex; align-items: center; gap: .7rem; margin-top: .4rem; }
+.hm-feat__play {
+  /* Pill with a fin tip at the top left (variant A), 80 % opaque so the image shows through faintly */
+  display: inline-flex; align-items: center; gap: .45rem; height: 3.25rem; padding: 0 1.6rem 0 1.15rem; cursor: pointer;
+  border: 0; border-radius: 0 999px 999px 0;
+  /* left end = fixed fin cap (doesn't stretch with the text), the rest is the pill */
+  --cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 52' preserveAspectRatio='none'%3E%3Cpath d='M6 1C18 .4 30 0 30 0V52H26A26 26 0 0 1 0 26C1 15 5 8 6 1Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--cap) left / 1.875rem 100% no-repeat, linear-gradient(#000, #000) right / calc(100% - 1.8rem) 100% no-repeat;
+          mask: var(--cap) left / 1.875rem 100% no-repeat, linear-gradient(#000, #000) right / calc(100% - 1.8rem) 100% no-repeat;
+  background: rgba(79, 224, 193, .8); color: #04221C;
+  font-family: inherit; font-size: 1.05rem; font-weight: 700; line-height: 1; white-space: nowrap;
+  transition: background-color .15s, transform .15s;
+}
+.hm-feat__play .material-icons { font-size: 1.7rem; margin-left: -.1rem; }
+.hm-feat__play:hover, .hm-feat__play:focus-visible { background: rgba(107, 234, 207, .9); transform: translateY(-1px); outline: 0; }
+.hm-feat__icon {
+  width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 1px solid rgba(230, 241, 242, .25); cursor: pointer;
+  background: rgba(6, 18, 26, .45); color: var(--_schuim); display: grid; place-items: center; backdrop-filter: blur(6px);
+  transition: border-color .15s, background-color .15s;
+}
+.hm-feat__icon:hover, .hm-feat__icon:focus-visible { border-color: var(--_bio); outline: 0; }
+.hm-feat__icon--on { color: var(--_bio); }
+
+/* thumbnails with a progress line under the current one */
+.hm-feat__nav { position: absolute; right: 1.6rem; bottom: 1.6rem; display: flex; gap: .5rem; }
+.hm-feat__thumb {
+  position: relative; width: 6.4rem; height: 3.6rem; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; padding: 0; cursor: pointer;
+  border: 1px solid rgba(230, 241, 242, .18); background: rgba(6, 18, 26, .6); opacity: .55; transition: opacity .2s, border-color .2s, transform .2s;
+}
+.hm-feat__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hm-feat__thumb:hover, .hm-feat__thumb:focus-visible { opacity: .9; outline: 0; }
+.hm-feat__thumb--on { opacity: 1; border-color: var(--_bio); transform: translateY(-2px); }
+/* Grows with transform (compositor only). Animating width re-laid-out the page 60x a second, which made the Samsung
+   TV app sluggish. */
+.hm-feat__bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--_bio); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+.hm-feat--tick .hm-feat__thumb--on .hm-feat__bar { animation: hm-feat-bar var(--hm-feat-ms, 9s) linear forwards; }
+.hm-feat--paused .hm-feat__thumb--on .hm-feat__bar { animation-play-state: paused; }
+@keyframes hm-feat-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* tablets: text over the bottom, dots instead of thumbnails */
+@media (max-width: 62em) {
+  .hm-feat { height: clamp(24rem, 62vh, 36rem); margin: .4rem 4vw 1.2rem !important; border-radius: 18px; }
+  .hm-feat__shade { background: linear-gradient(to top, var(--_abyss) 6%, rgba(6, 18, 26, .75) 40%, rgba(6, 18, 26, .1) 75%); }
+  .hm-feat__body { width: auto; left: 1.4rem; right: 1.4rem; bottom: 2.6rem; align-items: center; text-align: center; }
+  .hm-feat__logo { max-height: 6.5rem; object-position: center bottom; }
+  .hm-feat__overview { -webkit-line-clamp: 2; font-size: .9rem; }
+  .hm-feat__nav { left: 0; right: 0; bottom: 1rem; justify-content: center; gap: .35rem; }
+  .hm-feat__thumb { width: .5rem; height: .5rem; aspect-ratio: auto; border-radius: 50%; border: 0; background: rgba(230, 241, 242, .45); }
+  .hm-feat__thumb img, .hm-feat__bar { display: none; }
+  .hm-feat__thumb--on { background: var(--_bio); width: 1.3rem; border-radius: 99px; transform: none; }
+}
+/* phones (portrait): the 16:9 image on top, uncropped, and the text underneath instead of over a cropped image */
+@media (max-width: 40em) {
+  .hm-feat { height: auto; display: flex; flex-direction: column; background: var(--_abyss); }
+  .hm-feat__stage { position: relative; top: auto; right: auto; bottom: auto; left: auto; aspect-ratio: 16 / 9; width: 100%; flex: none; overflow: hidden; }
+  .hm-feat__img { background-position: center; }
+  .hm-feat__shade { background: linear-gradient(to top, var(--_abyss) 0%, rgba(6, 18, 26, 0) 45%); }
+  .hm-feat__body { position: relative; left: auto; right: auto; bottom: auto; margin-top: -2.6rem; padding: 0 1.1rem 2.4rem; gap: .55rem; }
+  .hm-feat__logo { max-height: 4.6rem; max-width: 80%; }
+  .hm-feat__title { font-size: 1.7rem; }
+  .hm-feat__meta { font-size: .82rem; }
+  .hm-feat__overview { font-size: .85rem; }
+  .hm-feat__play { height: 3rem; font-size: 1rem; }
+  .hm-feat__nav { bottom: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-feat__img { transition: opacity .2s; } .hm-feat__body--in > * { animation: none; }
+}
+.hm-feat__stage { z-index: 0; } .hm-feat__body, .hm-feat__nav { z-index: 2; }
+
+/* trailer: YouTube embed under the shade, faded in once it really plays; no pointer events (the card stays clickable) */
+.hm-feat__video { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+.hm-feat__video--on { opacity: 1; }
+.hm-feat__frame { position: absolute; border: 0; pointer-events: none; }
+.hm-feat__mute {
+  position: absolute; z-index: 2; top: 1.2rem; right: 1.2rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(230, 241, 242, .25); background: rgba(6, 18, 26, .45); color: #E6F1F2; display: grid; place-items: center; backdrop-filter: blur(6px);
+}
+.hm-feat__mute[hidden] { display: none; }
+.hm-feat__mute:hover, .hm-feat__mute:focus-visible { border-color: #4FE0C1; outline: 0; }
+.hm-feat__mute .material-icons { font-size: 1.25rem; }
+
+/* full-screen trailer (with sound) from the carousel's trailer button */
+.hm-feat-trailer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 99999; background: rgba(2, 8, 12, .94); display: grid; place-items: center; }
+.hm-feat-trailer__box { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+.hm-feat-trailer__box iframe { width: 100%; height: 100%; border: 0; display: block; }
+.hm-feat-trailer__close {
+  position: absolute; z-index: 1; top: 1rem; right: 1rem; width: 2.8rem; height: 2.8rem; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(230, 241, 242, .3); background: rgba(6, 18, 26, .6); color: #E6F1F2; display: grid; place-items: center;
+}
+.hm-feat-trailer__close:hover, .hm-feat-trailer__close:focus-visible { border-color: #4FE0C1; outline: 0; }
+
+/* The Media Bar plugin (its stylesheet may still be on the server or in the TV app) pushes the home rows down to
+   make room for its own bar; with ours on, that room isn't needed */
+html.hm-feat-on .homeSectionsContainer { margin-top: 0 !important; }
+
+/* jellyfin-web's TV layout: bigger type, so the thumbnails ran into the buttons. Buttons above, thumbnails below. */
+.layout-tv .hm-feat__body { bottom: 6.2rem; }
+.layout-tv .hm-feat__nav { bottom: 1.4rem; left: 3rem; right: 3rem; justify-content: flex-end; overflow: hidden; }
+.layout-tv .hm-feat__thumb { width: 5.4rem; height: 3.05rem; flex: none; }
+.layout-tv .hm-feat__play:focus, .layout-tv .hm-feat__icon:focus, .layout-tv .hm-feat__thumb:focus { box-shadow: 0 0 0 3px #E6F1F2; outline: 0; }

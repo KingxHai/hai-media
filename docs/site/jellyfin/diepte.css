@@ -1,0 +1,247 @@
+/*
+ * Hai Media "Diepte" — laag bovenop ElegantFin (Jellyfin 12.x).
+ * ElegantFin houdt zijn vormen, indeling en gevoel; deze laag geeft alleen de Hai Media-identiteit:
+ * kleurenpalet (diep water + Biolicht), lettertypen, het vinlogo en een paar details (golf onder koppen).
+ *
+ * Gebruik (Dashboard → Algemeen → Aangepaste CSS-code), precies dit, in deze volgorde:
+ *   @import url("https://haimedia.nl/jellyfin/diepte.css");
+ * (ElegantFin en de jf12-companion worden hieronder al geladen.)
+ *
+ * Bron: docs/site/jellyfin/diepte.css in de Hai Media-repo (GPL-3.0). ElegantFin: github.com/lscambo13/ElegantFin.
+ */
+@import url("https://cdn.jsdelivr.net/gh/lscambo13/ElegantFin@main/Theme/ElegantFin-jellyfin-theme-build-latest-minified.css");
+@import url("https://cdn.jsdelivr.net/gh/lscambo13/ElegantFin@main/Theme/assets/add-ons/media-bar-plugin-support-latest-min.css");
+@import url("https://cdn.jsdelivr.net/gh/mihaif7/elegantfin-jf12@main/Theme/ElegantFin-jf12-modern-latest.css");
+
+@font-face { font-family: "Bricolage Grotesque"; src: url("https://haimedia.nl/fonts/bricolage_grotesque.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("https://haimedia.nl/fonts/atkinson_next.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("https://haimedia.nl/fonts/atkinson_mono.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+
+/* ---------- 1. Palet: ElegantFin's variabelen → Hai Media ---------- */
+:root {
+  --hm-abyss: #06121A;
+  --hm-diep: #11252E;
+  --hm-diep2: #183340;
+  --hm-schuim: #E6F1F2;
+  --hm-nevel: #8BA3AA;
+  --hm-bio: #4FE0C1;
+  --hm-bio-hover: #6BEACF;
+  --hm-koraal: #FF8A7A;
+  --hm-outline: #2A4752;
+  --hm-display: "Bricolage Grotesque", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --hm-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --hm-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --hm-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='8' viewBox='0 0 26 8'%3E%3Cpath d='M0 4 Q6.5 0 13 4 T26 4' fill='none' stroke='%234FE0C1' stroke-opacity='.55' stroke-width='1.6'/%3E%3C/svg%3E");
+
+  /* achtergrond en vlakken: grijsblauw → diep water */
+  --darkerGradientPoint: #06121A;
+  --darkerGradientPointAlpha: rgba(6, 18, 26, .86);
+  --lighterGradientPoint: #10242D;
+  --lighterGradientPointAlpha: rgba(16, 36, 45, .86);
+  --gradientPointAlpha: rgba(16, 36, 45, .3);
+  --headerColor: rgba(8, 22, 30, .82);
+  --drawerColor: rgba(10, 26, 34, .94);
+  --headerColorGradient: linear-gradient(180deg, rgba(6, 18, 26, .96) 30%, 55%, transparent 90%);
+  --theme-background: #06121A;
+  --theme-header-background: rgba(6, 18, 26, .85);
+  --theme-drawer-background: rgba(10, 26, 34, .95);
+  --theme-card-background: #11252E;
+  --theme-border-color: #2A4752;
+
+  /* randen en keuzevlakken */
+  --borderColor: #2A4752;
+  --darkerBorderColor: #1C3540;
+  --lighterBorderColor: rgba(230, 241, 242, .18);
+  --selectorBackgroundColor: #183340;
+  --selectorBackgroundColorAlpha: rgba(24, 51, 64, .55);
+  --textareaBackgroundColor: #11252E;
+  --tableBodyColor: #0E1F27;
+  --dividerColor: rgba(230, 241, 242, .06);
+
+  /* tekst */
+  --textColor: #E6F1F2;
+  --dimTextColor: #8BA3AA;
+
+  /* accent: paars → Biolicht */
+  --accentColor: #4FE0C1;
+  --accentHoverColor: #6BEACF;
+  --semiTransparentAccentColor: rgba(79, 224, 193, .16);
+  --activeBackgroundColor: rgba(79, 224, 193, .16);
+  --activeTextColor: #E6F1F2;
+  --checkboxCheckedBgColor: #2FBF9F;
+  --highlightOutlineColor: #4FE0C1;
+  --btnSubmitColor: #2FBF9F;
+  --btnSubmitBorderColor: #4FE0C1;
+  --btnMiniPlayColor: #2FBF9F;
+  --btnMiniPlayBorderColor: #4FE0C1;
+  --btnDeleteColor: #B23A2C;
+  --btnDeleteBorderColor: #FF8A7A;
+  --cardResumeProgressColor: #4FE0C1;
+  --osdSeekBarPlayedColor: #4FE0C1;
+  --osdSeekBarThumbColor: #E6F1F2;
+
+  /* jouw eerdere keuzes blijven: geen hover-sprong, extra kaartknoppen zichtbaar */
+  --extraCardButtonsVisibility: block;
+  --cardHoverEffect: none;
+  --overlayPlayButtonPosition: 50%;
+
+  /* jf12-companion */
+  --ef12-navPillBackground: rgba(6, 18, 26, .86);
+  --ef12-brandRuleColor: #2A4752;
+}
+.card:hover, .cardBox:hover, .cardScalable:hover { transform: none !important; transition: none !important; }
+
+/* ---------- 2. Lettertypen ---------- */
+body, .skinBody, button, input, select, textarea, .MuiTypography-root, .MuiButtonBase-root, .MuiMenuItem-root, .MuiListItemText-primary {
+  font-family: var(--hm-body) !important;
+}
+h1, h2, h3, .sectionTitle, .pageTitle, .itemName, .headerText, .formDialogHeaderTitle, .osdTitle, .dialogTitle, #loginPage h1 {
+  font-family: var(--hm-display) !important;
+  letter-spacing: -.01em;
+}
+.cardText-secondary, .itemMiscInfo .mediaInfoItem, .osdTimeText, .osdPositionText, .osdDurationText, .endsAtText, .sliderBubble {
+  font-family: var(--hm-mono) !important;
+}
+::selection { background: var(--hm-bio); color: var(--hm-abyss); }
+
+/* Knoppen met een Biolicht-vlak krijgen donkere tekst (leesbaar) */
+.button-submit, .emby-button.button-submit, .raised.button-submit, .btnPlayAll.raised, .btnShuffle.raised,
+.emby-checkbox:checked + span + .checkboxOutline .checkboxIcon, .checkboxIcon-checked {
+  color: var(--hm-abyss) !important;
+}
+.button-submit, .emby-button.button-submit, .raised.button-submit { font-weight: 700 !important; }
+.button-link, a.button-link, .detailSectionContent a, .itemDetailsGroup a, .sectionTitleTextButton:hover { color: var(--hm-bio) !important; }
+
+/* ---------- 3. Logo: de vin van Hai Media ---------- */
+a[href="#/"] .MuiButton-startIcon img, a[href="#/"] .MuiButton-icon img, .headerButton-logo img {
+  content: url("https://haimedia.nl/img/logo.svg") !important;
+  width: 1.5em !important; height: 1.5em !important; max-width: 1.5em !important; max-height: 1.5em !important;
+  object-fit: contain !important; display: inline-block !important;
+}
+.mainDrawer-logo img, .adminDrawerLogo img, .drawerLogo img, .sidebarHeader img,
+div[class*="MuiDrawer"] img[src*="icon-transparent"], button[aria-label="Menu"] + * img {
+  content: url("https://haimedia.nl/img/logo.svg") !important; max-height: 2em !important; object-fit: contain !important;
+}
+.splashLogo {
+  background-size: contain !important; background-repeat: no-repeat !important; background-position: center center !important;
+  min-width: 280px !important; min-height: 90px !important;
+}
+@media screen and (max-device-width: 991px), screen and (max-width: 991px) {
+  .splashLogo {
+    background-image: url("https://haimedia.nl/img/logo.svg") !important;
+    width: 120px !important; height: 120px !important; min-width: 120px !important; min-height: 120px !important; margin: 0 auto !important;
+  }
+}
+
+/* ---------- 4. Hai Media-details ---------- */
+/* Detailpagina: de titelband in diep water (ElegantFin zet hier een vaste grijze kleur) */
+/* Strook onder de achtergrond: geen eigen achtergrond. Een vaste/wazige balk viel over het titellogo, en een eigen verloop
+   gaf bij scrollen een harde rand (de backdrop staat vast, de strook scrollt mee). ElegantFins verloop op
+   .detailPageWrapperContainer doet de overgang al. */
+.detailRibbon { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.detailLogo { z-index: 3 !important; }
+.itemName, .nameContainer .itemName { font-weight: 700 !important; color: var(--hm-schuim) !important; }
+/* Afspeelknop: ElegantFin's pil, in Biolicht met donkere tekst */
+.mainDetailButtons .btnPlay, .mainDetailButtons .btnResume, .detailButton-primary {
+  background: var(--hm-bio) !important; border-color: var(--hm-bio) !important; color: var(--hm-abyss) !important;
+}
+.mainDetailButtons .btnPlay:hover, .mainDetailButtons .btnResume:hover { background: var(--hm-bio-hover) !important; }
+.mainDetailButtons .btnPlay *, .mainDetailButtons .btnResume *, .detailButton-primary * { color: var(--hm-abyss) !important; }
+/* Voortgangsbalk dun en Biolicht, zoals de waterlijn */
+.itemProgressBarForeground, .playbackProgressForeground { background: var(--hm-bio) !important; }
+/* Gezien-vinkje */
+.playedIndicator, .countIndicator { background: var(--hm-bio) !important; color: var(--hm-abyss) !important; }
+.playedIndicator .material-icons, .countIndicator .material-icons { color: var(--hm-abyss) !important; }
+/* De golf onder de sectiekoppen op de detailpagina */
+.detailVerticalSection .sectionTitle { position: relative; padding-bottom: .45em; }
+.detailVerticalSection .sectionTitle::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 7.5em; height: 8px; background: var(--hm-wave) repeat-x;
+}
+/* Sterren goud, de rest rustig */
+.starIcon { color: #F5C451 !important; }
+.mdl-spinner__layer { border-color: var(--hm-bio) !important; }
+
+/* TV-afstandsbediening: ElegantFin vult het gefocuste element met --highlightOutlineColor (bij ons fel Biolicht)
+   maar laat de tekst wit. Op groen moet de tekst donker (afleveringenlijst, knoppen, letterkiezer, tv-gids). */
+.listItem:focus, .listItem:focus *,
+.emby-button.show-focus:focus, .emby-button.show-focus:focus *,
+.paper-icon-button-light.show-focus:focus, .paper-icon-button-light.show-focus:focus *,
+.alphaPickerButton-tv:focus, .guide-channelHeaderCell:focus, .guide-channelHeaderCell:focus *,
+.programCell:focus > .guideProgramName { color: #06121A !important; }
+
+/* ---------- 5. De golf als voortgang (zoals de waterlijn in de app) ---------- */
+:root {
+  /* Golflijn als masker: alleen de lijn blijft over, de kleuren eronder bepalen gespeeld/ongespeeld */
+  --hm-wave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M0 5 Q12 1.6 24 5 T48 5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  /* De vin (punt links, zwemt naar rechts, zoals het app-icoon) als afspeelkop */
+  --hm-fin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M18 19 C15 16 13 9 6 2 C6.6 7 7.2 13 4 19 Z' fill='%234FE0C1'/%3E%3C/svg%3E");
+}
+/* Kaarten: de dunne balk wordt een golf (niet bij de speler/transcode-balken) */
+.itemProgressBar:not(.backgroundProgress):not(.playbackProgress):not(.transcodingProgress) {
+  height: 9px !important; border-radius: 0 !important;
+  background-color: rgba(230, 241, 242, .45) !important; backdrop-filter: none !important;
+  -webkit-mask: var(--hm-wave-mask) repeat-x left center / 40px 9px; mask: var(--hm-wave-mask) repeat-x left center / 40px 9px;
+}
+.itemProgressBar:not(.backgroundProgress):not(.playbackProgress):not(.transcodingProgress) .itemProgressBarForeground {
+  background-color: var(--hm-bio) !important; opacity: 1 !important; border-radius: 0 !important; height: 100% !important;
+}
+/* Speler: de tijdbalk als golf, de knop als vin */
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex {
+  --hmh: 12px; height: var(--hmh) !important; margin-top: 0 !important; border-radius: 0 !important; background: rgba(230, 241, 242, .32) !important;
+  -webkit-mask: var(--hm-wave-mask) repeat-x left center / 60px 12px; mask: var(--hm-wave-mask) repeat-x left center / 60px 12px;
+}
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex-container, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex-container { height: 14px !important; overflow: visible !important; }
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex-inner, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex-inner { height: 100% !important; }
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex > *, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-flex > * { height: 100% !important; margin: 0 !important; border-radius: 0 !important; }
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-upper, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-upper { background-color: rgba(230, 241, 242, .55) !important; }
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-lower, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider-background-lower { background-color: var(--hm-bio) !important; }
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer):active .mdl-slider-background-flex, .osdControls .sliderContainer:not(.osdVolumeSliderContainer):active .mdl-slider-background-flex {
+  --hmh: 14px; height: var(--hmh) !important; margin-top: -1px !important; border-radius: 0 !important;
+}
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider::-webkit-slider-thumb, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider::-webkit-slider-thumb {
+  width: 22px !important; height: 22px !important; border-radius: 0 !important; transform: translateY(-9px) !important;
+  background: var(--hm-fin) center / contain no-repeat !important; box-shadow: none !important;
+}
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider::-moz-range-thumb, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider::-moz-range-thumb {
+  width: 22px !important; height: 22px !important; border-radius: 0 !important; border: 0 !important; transform: translateY(-9px) !important;
+  background: var(--hm-fin) center / contain no-repeat !important;
+}
+.videoOsdBottom .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider:hover::-webkit-slider-thumb, .osdControls .sliderContainer:not(.osdVolumeSliderContainer) .mdl-slider:hover::-webkit-slider-thumb { transform: translateY(-9px) scale(1.15) !important; }
+/* Volumeschuif blijft een dunne, rechte lijn met een kleine ronde knop */
+.videoOsdBottom .osdVolumeSliderContainer .mdl-slider-background-flex-container, .osdVolumeSliderContainer .mdl-slider-background-flex-container,
+.volumeSliderContainer .mdl-slider-background-flex-container { height: 4px !important; overflow: visible !important; }
+.videoOsdBottom .osdVolumeSliderContainer .mdl-slider-background-flex, .osdVolumeSliderContainer .mdl-slider-background-flex,
+.volumeSliderContainer .mdl-slider-background-flex {
+  -webkit-mask: none !important; mask: none !important; height: 4px !important; margin-top: -2px !important;
+  border-radius: 4px !important; background: rgba(230, 241, 242, .25) !important;
+}
+.osdVolumeSliderContainer .mdl-slider-background-lower, .volumeSliderContainer .mdl-slider-background-lower { background-color: var(--hm-bio) !important; border-radius: 4px !important; }
+.osdVolumeSliderContainer .mdl-slider-background-upper, .volumeSliderContainer .mdl-slider-background-upper { background-color: transparent !important; }
+.videoOsdBottom .osdVolumeSliderContainer .mdl-slider::-webkit-slider-thumb, .osdVolumeSliderContainer .mdl-slider::-webkit-slider-thumb,
+.volumeSliderContainer .mdl-slider::-webkit-slider-thumb {
+  background: var(--hm-schuim) !important; width: 12px !important; height: 12px !important; border-radius: 50% !important; transform: none !important;
+}
+.videoOsdBottom .osdVolumeSliderContainer .mdl-slider::-moz-range-thumb, .osdVolumeSliderContainer .mdl-slider::-moz-range-thumb {
+  background: var(--hm-schuim) !important; width: 12px !important; height: 12px !important; border-radius: 50% !important; transform: none !important;
+}
+
+/* ---------- Afspeelknop op kaarten: de haaienvin uit de app ----------
+   Zelfde vorm als finShape(0.3) in de app (punt linksboven, holle achterrand), als masker over Jellyfins ronde knop.
+   Alleen de ronde knop op kaarten; de lange Play-knop op detailpagina's blijft zoals hij is. */
+.cardOverlayFab-primary {
+  --hm-fin-btn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10.7 7C40 2 100 10 100 56C100 86 76 100 48 100C20 100 0 84 0 58C4.5 40 15.2 22 10.7 7Z'/%3E%3C/svg%3E");
+}
+.cardOverlayButton.cardOverlayFab-primary {
+  --btnMiniPlayColor: rgba(79, 224, 193, .75);
+  -webkit-mask: var(--hm-fin-btn) center / 100% 100% no-repeat; mask: var(--hm-fin-btn) center / 100% 100% no-repeat;
+  border-radius: 0 !important; border: 0 !important; padding: 0 !important;
+  width: 2.5rem !important; height: 2.5rem !important;
+  /* gecentreerd op dezelfde plek als Jellyfins ronde knop (ElegantFin rekent met 3em) */
+  left: calc(var(--overlayPlayButtonPosition) - 1.25rem) !important; bottom: calc(var(--overlayPlayButtonPosition) - 1.25rem) !important;
+  background-color: rgba(79, 224, 193, .75) !important; color: #04221C !important;
+  opacity: 1 !important;
+  transition: background-color .15s, transform .15s;
+}
+.cardOverlayButton.cardOverlayFab-primary:hover, .cardOverlayButton.cardOverlayFab-primary:focus-visible { background-color: rgba(107, 234, 207, .92) !important; transform: scale(1.06); }
+/* het ▶ iets naar rechtsonder, naar het zwaartepunt van de vin */
+.cardOverlayButton.cardOverlayFab-primary > svg, .cardOverlayButton.cardOverlayFab-primary > .material-icons { transform: translate(6%, 6%); color: #04221C !important; fill: currentColor; }

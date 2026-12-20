@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Achtergrond van het app-icoon: diep water (Abyss), iets lichter bovenaan -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:startColor="#FF0A1B25" android:endColor="#FF06121A" android:angle="270" />
+</shape>

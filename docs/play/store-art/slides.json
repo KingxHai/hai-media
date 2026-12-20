@@ -1,0 +1,64 @@
+[
+  {
+    "out": "01-player",
+    "shot": "player.png",
+    "land": true,
+    "title": "A player at the <em>heart</em>",
+    "sub": "Two engines, Media3 and mpv, play almost every file directly. Seek with a dial and live previews.",
+    "chips": [
+      "Direct play",
+      "HDR &amp; Dolby Vision",
+      "Chromecast",
+      "Seek dial"
+    ],
+    "shot2": "dial.png"
+  },
+  {
+    "out": "02-anywhere",
+    "feature": true,
+    "title": "Offline and on your <em>TV</em>",
+    "sub": "Download for the plane or the train, or cast to your Chromecast with the same controls.",
+    "tiles": [
+      {
+        "icon": "download",
+        "h": "Download to watch offline",
+        "p": "Original or a smaller 1080p / 720p version, subtitles included. What you watch offline syncs back later."
+      },
+      {
+        "icon": "cast",
+        "h": "Cast to your TV",
+        "p": "Chromecast and Google TV. Your phone stays the remote: seek, audio, subtitles, next episode."
+      }
+    ]
+  },
+  {
+    "out": "03-home",
+    "shot": "home.png",
+    "title": "Your Jellyfin, <em>beautifully</em>",
+    "sub": "A calm, fast home for everything on your own server."
+  },
+  {
+    "out": "04-languages",
+    "shot": "series.png",
+    "title": "Your languages, <em>per series</em>",
+    "sub": "Pick audio and subtitles once. Every next episode follows."
+  },
+  {
+    "out": "05-season",
+    "shot": "episode.png",
+    "title": "The whole season <em>at a glance</em>",
+    "sub": "Titles, descriptions and progress, plus how each file will play."
+  },
+  {
+    "out": "06-your-home",
+    "shot": "homepage.png",
+    "title": "Make Home <em>yours</em>",
+    "sub": "Build your own rows. Saved in your Jellyfin account, on every device."
+  },
+  {
+    "out": "07-logbook",
+    "shot": "logbook.png",
+    "title": "Your viewing <em>logbook</em>",
+    "sub": "Hours, top shows and genres. Private, from your own server."
+  }
+]

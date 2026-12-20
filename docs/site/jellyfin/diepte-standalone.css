@@ -1,0 +1,188 @@
+/*
+ * Hai Media "Diepte" — thema voor de Jellyfin-webpagina (Jellyfin 12.x).
+ * Gebruik: Dashboard → Algemeen → Aangepaste CSS-code →
+ *   @import url("https://haimedia.nl/jellyfin/diepte.css");
+ * Bovenop Jellyfin's standaard donkere thema (geen ander thema nodig). Bron: docs/site/jellyfin/diepte.css (Hai Media, GPL-3.0).
+ */
+
+@font-face { font-family: "Bricolage Grotesque"; src: url("https://haimedia.nl/fonts/bricolage_grotesque.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("https://haimedia.nl/fonts/atkinson_next.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("https://haimedia.nl/fonts/atkinson_mono.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+
+:root {
+  --hm-abyss: #06121A;
+  --hm-diep: #11252E;
+  --hm-diep2: #183340;
+  --hm-schuim: #E6F1F2;
+  --hm-nevel: #8BA3AA;
+  --hm-bio: #4FE0C1;
+  --hm-koraal: #FF8A7A;
+  --hm-outline: #2A4752;
+  --hm-waterlijn: rgba(230, 241, 242, .28);
+  --hm-radius: 16px;
+  --hm-display: "Bricolage Grotesque", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --hm-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --hm-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  /* De golf als scheidingslijn (zelfde vorm als in de app) */
+  --hm-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='8' viewBox='0 0 26 8'%3E%3Cpath d='M0 4 Q6.5 0 13 4 T26 4' fill='none' stroke='%232A4752' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
+/* ---------- Basis: diep water, leesbare letters ---------- */
+html, body, .skinBody, .backgroundContainer, .dialog, .formDialog, .actionSheet {
+  background-color: var(--hm-abyss) !important;
+  color: var(--hm-schuim);
+}
+body, .skinBody, button, input, select, textarea, .MuiTypography-root, .MuiButtonBase-root, .MuiMenuItem-root, .MuiListItemText-primary {
+  font-family: var(--hm-body) !important;
+}
+.backgroundContainer.withBackdrop { background-color: rgba(6, 18, 26, .86) !important; }
+.backdropImage { filter: saturate(.9); }
+::selection { background: var(--hm-bio); color: var(--hm-abyss); }
+* { scrollbar-color: var(--hm-outline) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--hm-outline); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Koppen in Bricolage */
+h1, h2, h3, .sectionTitle, .pageTitle, .itemName, .detailPagePrimaryContainer h1, .headerText, .formDialogHeaderTitle, .osdTitle, .dialogTitle {
+  font-family: var(--hm-display) !important;
+  letter-spacing: -.01em;
+}
+.sectionTitle, .sectionTitle-cards { font-weight: 700 !important; font-size: 1.35em !important; color: var(--hm-schuim); }
+.sectionTitleTextButton .material-icons, .sectionTitleTextButton:hover { color: var(--hm-bio) !important; }
+.secondaryText, .cardText-secondary, .fieldDescription, .infoText, .itemMiscInfo, .detailsGroupItem .label { color: var(--hm-nevel) !important; }
+
+/* ---------- Kop en menu ---------- */
+.skinHeader, .skinHeader-withBackground, .MuiAppBar-root {
+  background: rgba(6, 18, 26, .82) !important;
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  border-bottom: 1px solid rgba(42, 71, 82, .55);
+  box-shadow: none !important;
+}
+.skinHeader .MuiButton-root, .skinHeader .headerButton, .MuiAppBar-root .MuiButton-root { color: var(--hm-schuim) !important; border-radius: 999px !important; }
+.MuiAppBar-root .MuiButton-root[aria-current="page"], .MuiAppBar-root .Mui-selected, .headerTabs .emby-tab-button-active, .emby-tab-button-active,
+.emby-tab-button.emby-button-foreground { color: var(--hm-bio) !important; }
+.emby-tab-button-active { border-bottom-color: var(--hm-bio) !important; }
+.mainDrawer, .MuiDrawer-paper { background: var(--hm-diep) !important; border-right: 1px solid var(--hm-outline); }
+.navMenuOption:hover, .navMenuOption-selected { background: var(--hm-diep2) !important; color: var(--hm-bio) !important; border-radius: 12px; }
+.MuiPaper-root.MuiMenu-paper, .MuiPopover-paper { background: var(--hm-diep2) !important; color: var(--hm-schuim) !important; border: 1px solid var(--hm-outline); border-radius: 14px !important; }
+
+/* Logo: de vin van Hai Media */
+a[href="#/"] .MuiButton-startIcon img, a[href="#/"] .MuiButton-icon img, .headerButton-logo img, .pageTitleWithDefaultLogo,
+.mainDrawer-logo img, .adminDrawerLogo img, .drawerLogo img, .sidebarHeader img {
+  content: url("https://haimedia.nl/img/logo.svg") !important;
+  object-fit: contain !important;
+}
+a[href="#/"] .MuiButton-startIcon img, a[href="#/"] .MuiButton-icon img, .headerButton-logo img { width: 1.5em !important; height: 1.5em !important; }
+.splashLogo { background-image: url("https://haimedia.nl/img/logo.svg") !important; background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important; }
+
+/* ---------- Kaarten ---------- */
+.cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer, .cardPadder, .card .blurhash-canvas, .listItemImage {
+  border-radius: var(--hm-radius) !important;
+}
+.cardScalable { background: var(--hm-diep) !important; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+.cardBox { border-radius: var(--hm-radius); }
+.card:focus .cardScalable, .card-hoverable:hover .cardScalable { box-shadow: 0 0 0 2px var(--hm-bio), 0 10px 26px rgba(0, 0, 0, .4); }
+.cardText { font-family: var(--hm-body) !important; }
+.cardText-first { font-weight: 600; color: var(--hm-schuim); }
+.cardText-secondary, .cardText.cardText-secondary { font-family: var(--hm-mono) !important; font-size: .82em !important; letter-spacing: .02em; }
+.cardOverlayContainer { background: linear-gradient(180deg, transparent 40%, rgba(6, 18, 26, .75)) !important; }
+.cardIndicators .playedIndicator, .indicator, .countIndicator { background: var(--hm-bio) !important; color: var(--hm-abyss) !important; }
+.cardIndicators .playedIndicator .material-icons { color: var(--hm-abyss) !important; }
+/* Voortgang: dun en Biolicht, zoals de waterlijn */
+.itemProgressBar, .playbackProgress { background: var(--hm-waterlijn) !important; height: 4px !important; border-radius: 4px; overflow: hidden; }
+.itemProgressBarForeground, .playbackProgressForeground { background: var(--hm-bio) !important; border-radius: 4px; }
+
+/* ---------- Knoppen ---------- */
+.emby-button.raised, .raised, .button-flat:not(.headerButton), .detailButton {
+  border-radius: 999px !important;
+}
+.emby-button.raised:not(.button-submit), .raised.cancel {
+  background: var(--hm-diep2) !important; color: var(--hm-schuim) !important; border: 1px solid var(--hm-outline) !important;
+}
+.button-submit, .emby-button.button-submit, .raised.button-submit, .btnPlay.raised, .MuiButton-containedPrimary {
+  background: var(--hm-bio) !important; color: var(--hm-abyss) !important; font-weight: 700 !important; border: 0 !important;
+}
+.button-submit:hover, .button-submit:focus { background: #6BEACF !important; box-shadow: 0 0 0 3px rgba(79, 224, 193, .25) !important; }
+.button-link, a.button-link, .emby-button-foreground, .textActionButton:hover, .itemAction:hover .cardText-first { color: var(--hm-bio) !important; }
+/* Afspeelknop als druppel/vin (punt linksboven, zoals het app-icoon) */
+.cardOverlayFab-primary, .btnPlay.detailButton, .detailButton-primary, .mainDetailButtons .btnPlay, .btnResume.detailButton {
+  background: var(--hm-bio) !important; color: var(--hm-abyss) !important;
+  border-radius: 18% 50% 50% 50% !important;
+}
+.cardOverlayFab-primary .material-icons, .btnPlay.detailButton .material-icons, .detailButton-primary .material-icons { color: var(--hm-abyss) !important; }
+.cardOverlayButton:not(.cardOverlayFab-primary):hover, .detailButton:not(.btnPlay):hover { color: var(--hm-bio) !important; }
+.detailButton:not(.btnPlay):not(.detailButton-primary) {
+  background: rgba(24, 51, 64, .75) !important; border: 1px solid var(--hm-outline);
+}
+.paper-icon-button-light:hover:not(:disabled) { color: var(--hm-bio) !important; background: rgba(79, 224, 193, .1) !important; }
+
+/* ---------- Formulieren ---------- */
+.emby-input, .emby-select, .emby-textarea, .emby-select-withcolor, input[type="text"], input[type="password"], input[type="search"] {
+  background: var(--hm-diep) !important; color: var(--hm-schuim) !important;
+  border: 1px solid var(--hm-outline) !important; border-radius: 12px !important;
+}
+.emby-input:focus, .emby-select:focus, .emby-textarea:focus { border-color: var(--hm-bio) !important; box-shadow: 0 0 0 3px rgba(79, 224, 193, .18) !important; }
+.inputLabelFocused, .selectLabelFocused, .textareaLabelFocused { color: var(--hm-bio) !important; }
+.checkboxOutline { border-color: var(--hm-outline) !important; border-radius: 6px !important; }
+.emby-checkbox:checked + span + .checkboxOutline, .emby-checkbox:checked + .checkboxLabel + .checkboxOutline { background: var(--hm-bio) !important; border-color: var(--hm-bio) !important; }
+.emby-checkbox:checked + span + .checkboxOutline .checkboxIcon, .checkboxIcon-checked { color: var(--hm-abyss) !important; }
+.emby-toggle:checked + .toggleSlider, input[type="checkbox"].emby-toggle:checked { background: var(--hm-bio) !important; }
+.dialog, .formDialog, .actionSheet, .focuscontainer.dialog { background: var(--hm-diep) !important; border: 1px solid var(--hm-outline); border-radius: 22px !important; }
+.actionSheetMenuItem:hover, .listItem:hover { background: var(--hm-diep2) !important; }
+
+/* ---------- Inloggen ---------- */
+.manualLoginForm, .visualLoginForm + .manualLoginForm, #loginPage .padded-left.padded-right .readOnlyContent {
+  background: rgba(17, 37, 46, .88) !important; border: 1px solid var(--hm-outline); border-radius: 24px !important;
+  padding: 2em 2em 1.4em !important; backdrop-filter: blur(10px);
+}
+#loginPage h1, .loginPage h1, .standalonePage h1 { font-family: var(--hm-display) !important; font-weight: 800; letter-spacing: -.02em; }
+.loginDisclaimer { color: var(--hm-nevel) !important; font-size: .9em; }
+.visualLoginForm .cardScalable { border-radius: 50% !important; }
+
+/* ---------- Detailpagina ---------- */
+.itemDetailPage .detailPagePrimaryContainer, .detailRibbon, .detailPageWrapperContainer {
+  background: linear-gradient(180deg, rgba(6, 18, 26, .25), rgba(6, 18, 26, .92) 60%, var(--hm-abyss)) !important;
+}
+.detailRibbon { border: 0 !important; }
+.itemName.infoText, .detailPagePrimaryContainer .itemName, .nameContainer .itemName, .parentName {
+  font-weight: 800 !important; letter-spacing: -.02em; color: var(--hm-schuim) !important; opacity: 1 !important;
+}
+.nameContainer .itemName { font-size: 2.2em !important; line-height: 1.1; }
+.itemMiscInfo .mediaInfoItem, .mediaInfoItem { font-family: var(--hm-mono); font-size: .9em; }
+.mediaInfoCriticRating, .starRatingContainer { color: var(--hm-schuim) !important; }
+.starIcon { color: #F5C451 !important; }
+.detailSectionContent a, .itemDetailsGroup a, .button-link { color: var(--hm-bio) !important; }
+.detailVerticalSection .sectionTitle { position: relative; padding-bottom: .45em; }
+/* De golf onder de sectiekoppen op de detailpagina */
+.detailVerticalSection .sectionTitle::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 7.5em; height: 8px; background: var(--hm-wave) repeat-x; opacity: .9;
+}
+.personCard .cardScalable, .personCard .cardImageContainer { border-radius: 50% !important; }
+.personCard .cardPadder { border-radius: 50% !important; }
+
+/* ---------- Speler ---------- */
+.videoOsdBottom {
+  background: linear-gradient(180deg, transparent, rgba(6, 18, 26, .9) 55%) !important; padding-top: 3em !important;
+}
+.osdHeader, .videoPlayerContainer .skinHeader { background: linear-gradient(180deg, rgba(6, 18, 26, .85), transparent) !important; border: 0 !important; backdrop-filter: none !important; }
+.osdTimeText, .osdPositionText, .osdDurationText, .endsAtText { font-family: var(--hm-mono) !important; }
+.mdl-slider-background-lower, .emby-slider-background-lower { background: var(--hm-bio) !important; }
+.mdl-slider-background-upper, .emby-slider-background-upper { background: var(--hm-waterlijn) !important; }
+.mdl-slider::-webkit-slider-thumb { background: var(--hm-bio) !important; }
+.mdl-slider::-moz-range-thumb { background: var(--hm-bio) !important; }
+.sliderBubble { background: var(--hm-diep2) !important; color: var(--hm-schuim) !important; border-radius: 12px !important; }
+.btnPause .material-icons, .videoOsdBottom .paper-icon-button-light:hover { color: var(--hm-bio) !important; }
+.upNextDialog, .upNextContainer { background: var(--hm-diep) !important; border: 1px solid var(--hm-outline); border-radius: 18px; }
+.upNextDialog .btnStartNow, .upNextContainer .btnStartNow { background: var(--hm-bio) !important; color: var(--hm-abyss) !important; }
+
+/* ---------- Diversen ---------- */
+.emby-scrollbuttons-button { background: rgba(17, 37, 46, .8) !important; border-radius: 50% !important; }
+.alphaPickerButton-selected, .alphaPicker .alphaPickerButton:hover { color: var(--hm-bio) !important; background: transparent !important; }
+.itemsViewSettingsContainer .button-flat, .btnFilter, .btnSort { border-radius: 999px !important; }
+.btnFilter .material-icons, .btnPlayAll, .btnShuffle { color: inherit; }
+.btnPlayAll.raised, .btnShuffle.raised, button.btnPlayAll { background: var(--hm-bio) !important; color: var(--hm-abyss) !important; border-radius: 999px !important; }
+.mdl-spinner__layer { border-color: var(--hm-bio) !important; }
+.toast { background: var(--hm-diep2) !important; color: var(--hm-schuim) !important; border-radius: 14px !important; border: 1px solid var(--hm-outline); }
+.collapseContent, .verticalSection-extrabottompadding .paperList, .paperList { background: var(--hm-diep) !important; border-radius: var(--hm-radius) !important; }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kanaal "play" (Google Play): telefoon + Android TV (sinds 2026-12-02), geen zelf-updater. Voor de zekerheid weghalen als een
+  bibliotheek ze ooit toevoegt (Play-beleid: geen REQUEST_INSTALL_PACKAGES, geen eigen installatie).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+</manifest>
