@@ -75,6 +75,8 @@ import org.jellyfin.sdk.model.api.TaskState
 import org.jellyfin.sdk.model.api.UserDto
 import java.time.LocalDateTime
 import java.util.UUID
+import nl.haidonovan.haimedia.i18n.plural
+import org.jellyfin.sdk.model.api.BaseItemDto
 
 private fun nowUtc(): LocalDateTime = LocalDateTime.now()
 
@@ -503,6 +505,7 @@ private fun CleanupSection(s: AdminState, vm: AdminViewModel, openItem: (UUID) -
             tr("Verwijderen", "Delete"), onDismiss = { confirmSeason = null },
         ) { se.id?.let { vm.deleteSeason(r.title.id, it, se.number) } }
     }
+    DoneBlock(s, vm, openItem)
     Label(tr("OPRUIMEN · WAT NIEMAND KIJKT", "CLEAN UP · WHAT NOBODY WATCHES"))
     val c = s.cleanup
     when {
@@ -579,6 +582,45 @@ private fun CleanupSection(s: AdminState, vm: AdminViewModel, openItem: (UUID) -
             }
             val total = if (stale) c.stale.size else c.never.size
             if (shown < total) PillButton(tr("Meer tonen (${total - shown})", "Show more (${total - shown})"), { shown += 25 }, style = PillStyle.Tonal)
+        }
+    }
+}
+
+/** Opruimen: titels die kijkers als "klaar mee" markeerden (Hai Media-plugin). Leeg of niet beschikbaar = niets tonen. */
+@Composable
+private fun DoneBlock(s: AdminState, vm: AdminViewModel, openItem: (UUID) -> Unit) {
+    val d = s.done ?: return
+    if (d.items.isEmpty()) return
+    val images = LocalImages.current
+    var deleting by remember { mutableStateOf<BaseItemDto?>(null) }
+    deleting?.let { item ->
+        DeleteTitleFlow(item, vm.repo, onClose = { deleting = null }, onDeleted = { vm.clearDone(item.id, deleted = true) })
+    }
+    Label(tr("MAG WEG VOLGENS KIJKERS", "VIEWERS SAY IT CAN GO"))
+    LaunchedEffect(d.items.map { it.itemId }) { vm.loadSizes(d.items.map { it.itemId }) }
+    Card {
+        val now = java.time.LocalDateTime.now()
+        d.items.forEach { e ->
+            val item = s.doneItems[e.itemId]
+            Row(Modifier.fillMaxWidth().clickable { openItem(e.itemId) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(40.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(HaiColors.Diep2)) {
+                    item?.let { NetImage(images.poster(it, 160), Modifier.fillMaxSize()) }
+                }
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(if (e.isSeries) tr("Serie", "Show") else tr("Film", "Movie"), e.year?.toString(),
+                        if (d.users > 0) tr("${e.marks.size} van ", "${e.marks.size} of ") + plural(d.users, "kijker", "kijkers", "viewer", "viewers") else null,
+                    ).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = HaiColors.Nevel, maxLines = 1)
+                    Text(listOfNotNull(e.names.joinToString(", ").takeIf { it.isNotBlank() }, e.newest?.let { Admin.ago(it, now) }).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = HaiColors.Biolicht, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                val b = s.sizes[e.itemId]
+                Text(when { b == null -> "…"; b <= 0 -> "—"; else -> AdminLibrary.bytes(b) }, style = mono(11), color = HaiColors.Schuim, modifier = Modifier.padding(start = 8.dp))
+            }
+            Row(Modifier.padding(start = 52.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(tr("Verwijderen", "Delete"), { item?.let { deleting = it } }, icon = Icons.Filled.DeleteOutline, enabled = item != null)
+                PillButton(tr("Houden", "Keep"), { vm.clearDone(e.itemId, deleted = false) })
+            }
         }
     }
 }

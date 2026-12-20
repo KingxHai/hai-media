@@ -192,9 +192,59 @@
     let data;
     try { data = await load(false); } catch (e) { body.innerHTML = ''; body.appendChild(ui.message(ui.errorText(e), 'cloud_off')); return; }
     body.innerHTML = '';
+    const doneSec = h('<section class="hm-mine-sec hm-done-list"></section>'); body.appendChild(doneSec);
+    drawDone(doneSec, data, null);
     drawRows(body, data);
     const sec = h('<section class="hm-mine-sec"></section>'); body.appendChild(sec);
     drawCleanup(sec, data);
+  }
+
+  /** Viewers' "Klaar mee" marks (plugin HaiMedia/Done): what they say may be deleted. Hidden when there are none. */
+  async function drawDone(sec, data, cleanupSec) {
+    const { h, esc } = ui;
+    let r;
+    try { r = await get('HaiMedia/Done'); } catch (e) { sec.remove(); return; }   // plugin without the feature, or off
+    const items = (r && r.items) || [];
+    sec.innerHTML = '';
+    if (!items.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    sec.appendChild(h(`<div class="hm-mine-sec__head"><h2 class="hm-row__title"><span class="material-icons" aria-hidden="true">task_alt</span>${esc(t('Mag weg volgens kijkers', 'Viewers say it can go'))}</h2></div>`));
+    sec.appendChild(h(`<p class="hm-muted hm-cleanup__note">${esc(t('Kijkers drukten op "Klaar mee" bij deze titels. Meest genoemd eerst.', 'Viewers pressed "Done with it" on these titles. Most mentioned first.'))}</p>`));
+    const list = h('<div class="hm-cleanup__list"></div>'); sec.appendChild(list);
+    const now = new Date();
+    for (const d of items) {
+      const id = String(d.itemId).toLowerCase();
+      const it = data.titleById.get(id);
+      const isSeries = d.type === 'Series';
+      const marks = d.marks || [];
+      const newest = marks.length ? parseDate(marks[0].markedAt) : null;
+      const who = marks.map((m) => m.userName).join(', ');
+      const of = r.users > 1 ? t(` · ${marks.length} van ${r.users} kijkers`, ` · ${marks.length} of ${r.users} viewers`) : '';
+      const url = imgUrl(it, 160);
+      const row = h(`<div class="hm-reqcard hm-reqcard--admin">
+        <button type="button" class="hm-reqcard__open" aria-label="${esc(d.name)}">
+          <span class="hm-reqcard__img">${url ? `<img alt="" loading="lazy" src="${esc(url)}">` : ''}</span>
+          <span class="hm-reqcard__body"><span class="hm-reqcard__title">${esc(d.name)}</span>
+            <span class="hm-reqcard__sub">${esc([isSeries ? t('Serie', 'Show') : t('Film', 'Movie'), d.year].filter(Boolean).join(' · '))}</span>
+            <span class="hm-reqcard__sub"><b>${esc(who)}</b>${esc((newest ? ' · ' + ago(newest, now) : '') + of)}</span></span></button>
+        <span class="hm-reqcard__side"><span class="hm-cleanup__size">…</span><span class="hm-reqcard__actions">
+          <button type="button" class="hm-iconbtn" data-x="keep" title="${esc(t('Houden (markering weghalen)', 'Keep (clear the mark)'))}"><span class="material-icons">bookmark_added</span></button>
+          <button type="button" class="hm-iconbtn hm-cleanup__del" data-x="delete" title="${esc(t('Verwijderen', 'Delete'))}"><span class="material-icons">delete_outline</span></button></span></span></div>`);
+      row.querySelector('.hm-reqcard__open').addEventListener('click', () => openItem(it ? it.Id : id));
+      const sizeEl = row.querySelector('.hm-cleanup__size');
+      queued(() => sizeOf(it ? it.Id : id, !isSeries)).then((b) => { sizeEl.textContent = b > 0 ? bytes(b) : '—'; });
+      row.querySelector('[data-x=keep]').addEventListener('click', async () => {
+        try { await send('DELETE', 'HaiMedia/Done/' + id); row.remove(); ui.toast(t(`${d.name} blijft staan`, `${d.name} stays`)); if (!list.children.length) sec.hidden = true; }
+        catch (e) { ui.toast(t('Mislukt: ', 'Failed: ') + ui.errorText(e)); }
+      });
+      row.querySelector('[data-x=delete]').addEventListener('click', async () => {
+        const gone = await confirmTitle({ title: { id, name: d.name, isSeries } }, it, data, null);
+        if (!gone) return;
+        try { await send('DELETE', 'HaiMedia/Done/' + id); } catch (e) { /* the server drops marks of deleted titles anyway */ }
+        row.remove(); if (!list.children.length) sec.hidden = true;
+      });
+      list.appendChild(row);
+    }
   }
 
   function imgUrl(it, h) {
@@ -323,12 +373,15 @@
     const a = await confirmDialog(t(`${r.title.name} verwijderen?`, `Delete ${r.title.name}?`),
       t('De titel en het bestand worden van de server verwijderd. Dit kan niet ongedaan worden gemaakt.', "The title and its file are deleted from the server. This can't be undone."),
       t('Verwijderen', 'Delete'), canArr ? { label: t('Ook uit Radarr/Sonarr halen', 'Also remove from Radarr/Sonarr'), sub: t('Via Jellyseerr, zodat het niet opnieuw gedownload wordt', "Through Jellyseerr, so it isn't downloaded again"), checked: true } : null);
-    if (!a.ok) return;
-    try { await send('DELETE', 'Items/' + (it ? it.Id : r.title.id)); } catch (e) { ui.toast(t('Mislukt: ', 'Failed: ') + ui.errorText(e)); return; }
+    if (!a.ok) return false;
+    try { await send('DELETE', 'Items/' + (it ? it.Id : r.title.id)); } catch (e) { ui.toast(t('Mislukt: ', 'Failed: ') + ui.errorText(e)); return false; }
     let note = t('Verwijderd uit Jellyfin.', 'Deleted from Jellyfin.');
     if (canArr && a.checked) note += ' ' + await removeEverywhere(r.title.isSeries ? 'tv' : 'movie', tmdb);
     ui.toast(note);
-    drawCleanup(sec, await load(true));
+    const fresh = await load(true);
+    const cleanup = sec || document.querySelector('.hm-cleanup .hm-mine-sec:not(.hm-done-list)');
+    if (cleanup) drawCleanup(cleanup, fresh);
+    return true;
   }
 
   /** Jellyseerr: out of Radarr/Sonarr (files too), then clear Seerr's own data for it. Returns a short line. */

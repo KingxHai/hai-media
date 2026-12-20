@@ -117,16 +117,8 @@ fun AdminItemDialog(item: BaseItemDto, repo: AdminRepository, onDismiss: () -> U
     var step by remember { mutableStateOf(ItemStep.MENU) }
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(0) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val canIdentify = item.type == BaseItemKind.MOVIE || item.type == BaseItemKind.SERIES
-    // Delete: also out of Radarr/Sonarr through Jellyseerr (otherwise they download it again)
-    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as nl.haidonovan.haimedia.HaiMediaApp
-    val seerrLinked by app.seerr.link.collectAsState(initial = null)
-    val tmdb = item.providerIds?.entries?.firstOrNull { it.key.equals("Tmdb", true) }?.value?.toIntOrNull()
-    val seerrType = when (item.type) { BaseItemKind.MOVIE -> nl.haidonovan.haimedia.data.SeerrMediaType.MOVIE; BaseItemKind.SERIES -> nl.haidonovan.haimedia.data.SeerrMediaType.TV; else -> null }
-    val canArr = seerrLinked?.linked == true && tmdb != null && seerrType != null
-    var alsoArr by remember { mutableStateOf(true) }
-    val context = androidx.compose.ui.platform.LocalContext.current
     fun run(done: String, block: suspend () -> Unit) {
         busy = true; msg = null
         scope.launch {
@@ -159,7 +151,7 @@ fun AdminItemDialog(item: BaseItemDto, repo: AdminRepository, onDismiss: () -> U
                         if (canIdentify) MenuRow(tr("Opnieuw identificeren", "Identify again"), tr("Als de verkeerde titel is herkend", "When the wrong title was matched")) { step = ItemStep.IDENTIFY }
                         MenuRow(tr("Poster kiezen", "Choose poster"), null) { step = ItemStep.POSTER }
                         MenuRow(tr("Achtergrond kiezen", "Choose backdrop"), null) { step = ItemStep.BACKDROP }
-                        MenuRow(tr("Verwijderen uit de bibliotheek", "Delete from library"), tr("Verwijdert ook het bestand van de server", "Also deletes the file from the server"), danger = true) { confirmDelete = 1 }
+                        MenuRow(tr("Verwijderen uit de bibliotheek", "Delete from library"), tr("Verwijdert ook het bestand van de server", "Also deletes the file from the server"), danger = true) { confirmDelete = true }
                     }
                     ItemStep.IDENTIFY -> IdentifyPane(item, repo) { r -> run(tr("Gekoppeld aan ${r.name}", "Matched to ${r.name}")) { repo.applyIdentify(item.id, r) }; step = ItemStep.MENU }
                     ItemStep.POSTER, ItemStep.BACKDROP -> ImagePane(item, repo, if (step == ItemStep.POSTER) ImageType.PRIMARY else ImageType.BACKDROP) { url ->
@@ -176,10 +168,31 @@ fun AdminItemDialog(item: BaseItemDto, repo: AdminRepository, onDismiss: () -> U
         },
         confirmButton = { TextButton(onClick = { if (step == ItemStep.MENU) onDismiss() else step = ItemStep.MENU }) { Text(if (step == ItemStep.MENU) tr("Sluiten", "Close") else tr("Terug", "Back")) } },
     )
-    // Verwijderen: twee keer bevestigen
-    if (confirmDelete == 1) Confirm(tr("${item.name} verwijderen?", "Delete ${item.name}?"),
+    if (confirmDelete) DeleteTitleFlow(item, repo, onClose = { confirmDelete = false }, onDeleted = onDeleted,
+        onFailed = { msg = it }, onBusy = { busy = it })
+}
+
+/**
+ * Een titel verwijderen: twee keer bevestigen, en bij een film of serie met Jellyseerr-koppeling ook uit
+ * Radarr/Sonarr halen (anders downloaden die hem opnieuw). [onClose] komt altijd aan het eind, ook na afbreken.
+ */
+@Composable
+fun DeleteTitleFlow(
+    item: BaseItemDto, repo: AdminRepository, onClose: () -> Unit, onDeleted: () -> Unit,
+    onFailed: (String) -> Unit = {}, onBusy: (Boolean) -> Unit = {},
+) {
+    val scope = rememberCoroutineScope()
+    var step by remember(item.id) { mutableStateOf(1) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val app = context.applicationContext as nl.haidonovan.haimedia.HaiMediaApp
+    val seerrLinked by app.seerr.link.collectAsState(initial = null)
+    val tmdb = item.providerIds?.entries?.firstOrNull { it.key.equals("Tmdb", true) }?.value?.toIntOrNull()
+    val seerrType = when (item.type) { BaseItemKind.MOVIE -> nl.haidonovan.haimedia.data.SeerrMediaType.MOVIE; BaseItemKind.SERIES -> nl.haidonovan.haimedia.data.SeerrMediaType.TV; else -> null }
+    val canArr = seerrLinked?.linked == true && tmdb != null && seerrType != null
+    var alsoArr by remember { mutableStateOf(true) }
+    if (step == 1) Confirm(tr("${item.name} verwijderen?", "Delete ${item.name}?"),
         tr("De titel en het bestand worden van de server verwijderd. Dit kan niet ongedaan worden gemaakt.", "The title and its file are deleted from the server. This can't be undone."),
-        tr("Doorgaan", "Continue"), onDismiss = { if (confirmDelete == 1) confirmDelete = 0 },
+        tr("Doorgaan", "Continue"), onDismiss = { if (step == 1) onClose() },
         extra = if (!canArr) null else ({
             Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(10.dp)).clickable { alsoArr = !alsoArr }, verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Checkbox(alsoArr, { alsoArr = it })
@@ -188,17 +201,20 @@ fun AdminItemDialog(item: BaseItemDto, repo: AdminRepository, onDismiss: () -> U
                     Text(tr("Via Jellyseerr, zodat het niet opnieuw gedownload wordt", "Through Jellyseerr, so it isn't downloaded again"), style = MaterialTheme.typography.bodySmall, color = HaiColors.Nevel)
                 }
             }
-        })) { confirmDelete = 2 }
-    if (confirmDelete == 2) Confirm(tr("Echt verwijderen?", "Really delete?"), tr("Laatste kans: ${item.name} is daarna weg.", "Last chance: ${item.name} will be gone."),
-        tr("Verwijderen", "Delete"), onDismiss = { confirmDelete = 0 }) {
-        busy = true
+        })) { step = 2 }
+    if (step == 2) Confirm(tr("Echt verwijderen?", "Really delete?"), tr("Laatste kans: ${item.name} is daarna weg.", "Last chance: ${item.name} will be gone."),
+        tr("Verwijderen", "Delete"), onDismiss = { if (step == 2) onClose() }) {
+        step = 3; onBusy(true)
+        // the flow stays composed (step 3, no dialog) until the delete is done, so this scope lives long enough
         scope.launch { val r = runCatching { repo.deleteItem(item.id) }
             if (r.isSuccess && canArr && alsoArr) {
                 val out = app.seerr.removeEverywhere(seerrType!!, tmdb!!)
                 android.widget.Toast.makeText(context, tr("Verwijderd uit Jellyfin. ", "Deleted from Jellyfin. ") + out.text, android.widget.Toast.LENGTH_LONG).show()
             }
-            busy = false
-            if (r.isSuccess) onDeleted() else msg = tr("Mislukt: ", "Failed: ") + (r.exceptionOrNull()?.message ?: "") }
+            onBusy(false)
+            if (r.isSuccess) onDeleted() else onFailed(tr("Mislukt: ", "Failed: ") + (r.exceptionOrNull()?.message ?: ""))
+            onClose()
+        }
     }
 }
 

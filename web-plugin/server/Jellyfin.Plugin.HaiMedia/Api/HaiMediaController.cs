@@ -18,11 +18,18 @@ public class HaiMediaController : ControllerBase
     private static readonly JsonSerializerOptions Camel = new(JsonSerializerDefaults.Web);
     private readonly SeerrClient _seerr;
     private readonly Arr.SonarrClient _sonarr;
+    private readonly Done.DoneStore _done;
+    private readonly MediaBrowser.Controller.Library.ILibraryManager _library;
+    private readonly MediaBrowser.Controller.Library.IUserManager _users;
 
-    public HaiMediaController(SeerrClient seerr, Arr.SonarrClient sonarr)
+    public HaiMediaController(SeerrClient seerr, Arr.SonarrClient sonarr, Done.DoneStore done,
+        MediaBrowser.Controller.Library.ILibraryManager library, MediaBrowser.Controller.Library.IUserManager users)
     {
         _seerr = seerr;
         _sonarr = sonarr;
+        _done = done;
+        _library = library;
+        _users = users;
     }
 
     private static Configuration.PluginConfiguration Cfg => Plugin.Instance!.Configuration;
@@ -49,6 +56,7 @@ public class HaiMediaController : ControllerBase
             ["logbook"] = c.EnableLogbook,
             ["hero"] = c.EnableHero,
             ["seriesTracks"] = c.EnableSeriesTracks,
+            ["done"] = c.EnableDone,
             ["demo"] = c.EnableDemo,
         };
         var modules = WebAssets.ModuleIds()
@@ -71,6 +79,7 @@ public class HaiMediaController : ControllerBase
                 hero = c.EnableHero,
                 heroTrailers = c.EnableHero && c.EnableHeroTrailers,
                 seriesTracks = c.EnableSeriesTracks,
+                done = c.EnableDone,
             },
             modules,
         });
@@ -214,6 +223,78 @@ public class HaiMediaController : ControllerBase
         var r = await _sonarr.TestAsync(string.IsNullOrWhiteSpace(req.Url) ? Cfg.SonarrUrl : req.Url,
             string.IsNullOrWhiteSpace(req.ApiKey) ? Cfg.SonarrApiKey : req.ApiKey, ct).ConfigureAwait(false);
         return Json(200, new { ok = r.Ok, message = r.Message });
+    }
+
+    // ---------- "Done / may be deleted" marks ----------
+
+    /// <summary>A movie or series in the library (other types can't be marked).</summary>
+    private MediaBrowser.Controller.Entities.BaseItem? Title(string id)
+    {
+        if (!Guid.TryParse(id, out var g)) return null;
+        var item = _library.GetItemById(g);
+        return item is MediaBrowser.Controller.Entities.Movies.Movie or MediaBrowser.Controller.Entities.TV.Series ? item : null;
+    }
+
+    /// <summary>The caller's own marks (item ids, 32 hex).</summary>
+    [HttpGet("Done/Mine")]
+    [Authorize]
+    public ActionResult DoneMine()
+    {
+        var uid = Done.DoneLogic.NormaliseId(UserId);
+        if (uid is null || !Cfg.EnableDone) return Json(uid is null ? 403 : 404, new { items = Array.Empty<string>() });
+        return Json(200, new { items = Done.DoneLogic.ForUser(_done.All(), uid) });
+    }
+
+    /// <summary>Mark (or unmark) a movie or series as "done, may be deleted" for the caller.</summary>
+    [HttpPost("Done/{itemId}")]
+    [Authorize]
+    public ActionResult DoneSet(string itemId, [FromBody] DoneRequest req)
+    {
+        var uid = Done.DoneLogic.NormaliseId(UserId);
+        if (uid is null) return Json(403, new { message = "A Jellyfin user session is required." });
+        if (!Cfg.EnableDone) return Json(404, new { message = "Turned off in the Hai Media plugin." });
+        var id = Done.DoneLogic.NormaliseId(itemId);
+        if (id is null || Title(id) is null) return Json(404, new { message = "Only movies and series can be marked." });
+        var name = _users.GetUserById(Guid.Parse(uid))?.Username ?? "?";
+        _done.Update(m => Done.DoneLogic.Set(m, id, uid, name, req.Done, DateTimeOffset.UtcNow));
+        return Json(200, new { done = req.Done });
+    }
+
+    /// <summary>Admin: every marked title with who marked it and when (titles that are gone are dropped).</summary>
+    [HttpGet("Done")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult DoneList()
+    {
+        _done.Update(m => Done.DoneLogic.Prune(m, id => Title(id) is not null));
+        var items = Done.DoneLogic.Group(_done.All()).Select(g =>
+        {
+            var t = Title(g.ItemId)!;
+            return new
+            {
+                itemId = g.ItemId,
+                name = t.Name,
+                year = t.ProductionYear,
+                type = t is MediaBrowser.Controller.Entities.TV.Series ? "Series" : "Movie",
+                marks = g.Marks.Select(m => new { userId = m.UserId, userName = m.UserName, markedAt = m.MarkedAt }),
+            };
+        });
+        return Json(200, new { users = _users.GetUsersIds().Count(), items });
+    }
+
+    /// <summary>Admin: clear all marks of a title ("keep it", or after deleting it).</summary>
+    [HttpDelete("Done/{itemId}")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult DoneClear(string itemId)
+    {
+        var id = Done.DoneLogic.NormaliseId(itemId);
+        if (id is null) return Json(400, new { message = "Bad item id." });
+        _done.Update(m => Done.DoneLogic.Clear(m, id));
+        return Json(200, new { cleared = true });
+    }
+
+    public sealed class DoneRequest
+    {
+        public bool Done { get; set; } = true;
     }
 
     public sealed class SeasonRequest

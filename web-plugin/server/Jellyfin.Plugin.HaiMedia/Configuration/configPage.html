@@ -51,6 +51,7 @@
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableHome" /><span data-hm="fHome"></span></label></div>
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableLogbook" /><span data-hm="fLogbook"></span></label></div>
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableSeriesTracks" /><span data-hm="fTracks"></span></label></div>
+                    <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableDone" /><span data-hm="fDone"></span></label></div>
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableDemo" /><span data-hm="fDemo"></span></label></div>
                     <div class="fieldDescription" data-hm="reloadHelp"></div>
                 </div>
@@ -80,6 +81,7 @@
                 fHeroTrailers: ['… met trailer op de achtergrond (zonder geluid; niet op telefoons)', '… with a muted trailer in the background (not on phones)'],
                 fHero: ['Uitgelicht bovenaan de startpagina (vervangt Media Bar)', 'Featured carousel on the home page (replaces Media Bar)'],
                 fTracks: ['Audio- en ondertiteltaal per serie', 'Audio and subtitle language per series'],
+                fDone: ['Knop "Klaar mee" op film- en seriepagina\'s + lijst voor beheerders in Opruimen', 'Button "Done with it" on movie and series pages + a list for admins in Clean up'],
                 fDemo: ['Demopagina (voor ontwikkelaars)', 'Demo page (for developers)'],
                 reloadHelp: ['Na opslaan: herlaad de webpagina om het effect te zien.', 'After saving: reload the web page to see the effect.'],
                 save: ['Opslaan', 'Save'],
@@ -101,7 +103,7 @@
             var page = document.querySelector('#HaiMediaConfigPage');
             page.querySelectorAll('[data-hm]').forEach(function (el) { var k = el.getAttribute('data-hm'); if (T[k]) el.textContent = t(k); });
             var ids = ['SeerrUrl', 'SeerrApiKey', 'SonarrUrl', 'SonarrApiKey'];
-            var flags = ['EnableRequests', 'EnableHero', 'EnableHeroTrailers', 'EnableHome', 'EnableLogbook', 'EnableSeriesTracks', 'EnableDemo'];
+            var flags = ['EnableRequests', 'EnableHero', 'EnableHeroTrailers', 'EnableHome', 'EnableLogbook', 'EnableSeriesTracks', 'EnableDone', 'EnableDemo'];
 
             function loadStatus() {
                 var box = page.querySelector('#hmStatus');

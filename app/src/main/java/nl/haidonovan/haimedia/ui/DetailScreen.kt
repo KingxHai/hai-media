@@ -58,6 +58,8 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.filled.AutoDelete
+import androidx.compose.material.icons.outlined.AutoDelete as AutoDeleteOutlined
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -449,6 +451,8 @@ private fun Hero(item: BaseItemDto, s: DetailState, vm: DetailViewModel, nav: Na
             } else Spacer(Modifier.weight(1f))
             val fav = item.userData?.isFavorite == true
             ActionIcon(if (fav) Icons.Filled.Favorite else Icons.Filled.Add, if (fav) tr("In lijst", "In list") else tr("Lijst", "List"), active = fav, onClick = vm::toggleFavorite)
+            // "Klaar mee": the viewer tells the admin this title may go (only with the server plugin's feature on)
+            if (item.type == BaseItemKind.MOVIE || item.type == BaseItemKind.SERIES) DoneActionIcon(item.id)
             // Downloaden voor offline kijken (film/aflevering); serie/seizoen: knoppen bij de seizoenen
             // (not on TV: a TV is always at home on the network)
             if (item.isPlayable() && !tv) nl.haidonovan.haimedia.ui.downloads.DownloadActionIcon(item, audio) { id, start -> nav.playTracks(id, start, audio, subtitle) }
@@ -580,6 +584,37 @@ internal fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, l
         }
         Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = if (active) HaiColors.Biolicht else HaiColors.Nevel,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+/**
+ * "Klaar mee / mag weg" voor een film of serie. Alleen zichtbaar als de serverplugin de functie aanbiedt; de eigen
+ * markeringen komen uit de sessiecache van [nl.haidonovan.haimedia.data.DoneRepository].
+ */
+@Composable
+private fun DoneActionIcon(id: UUID) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val app = ctx.applicationContext as nl.haidonovan.haimedia.HaiMediaApp
+    val repo = remember { nl.haidonovan.haimedia.data.DoneRepository(app.jellyfin) }
+    var available by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { available = repo.mine() != null }
+    val marks by repo.marks.collectAsState()
+    if (!available || marks == null) return
+    val done = id in marks.orEmpty()
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    ActionIcon(if (done) Icons.Filled.AutoDelete else Icons.Outlined.AutoDeleteOutlined, tr("Klaar mee", "Done"), active = done) {
+        if (busy) return@ActionIcon
+        busy = true
+        scope.launch {
+            val ok = repo.set(id, !done)
+            busy = false
+            Toast.makeText(ctx, when {
+                !ok -> tr("Lukte niet, probeer het later opnieuw", "Didn't work, try again later")
+                !done -> tr("Gemarkeerd: de beheerder ziet dat dit weg mag", "Marked: the admin can see this may be deleted")
+                else -> tr("Markering weggehaald", "Mark removed")
+            }, Toast.LENGTH_SHORT).show()
+        }
     }
 }
 

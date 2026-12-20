@@ -405,3 +405,6 @@
 .hm-avail__item small { color: var(--_nevel, #8BA3AA); }
 .hm-avail__all { margin-top: .5rem; align-items: center; color: var(--_bio, #4FE0C1); font-weight: 600; background: transparent; }
 @media (max-width: 40em) { .hm-avail { left: 1rem; right: 1rem; bottom: 1rem; width: auto; } }
+
+/* Clean up: viewers' "done" marks (hm-cleanup.js) */
+.hm-done-list .hm-reqcard__sub b { font-weight: 600; color: var(--_bio, #4FE0C1); }

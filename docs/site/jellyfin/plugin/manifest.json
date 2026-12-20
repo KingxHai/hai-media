@@ -3,6 +3,14 @@
     "guid": "cc8db610-3d4b-4d6b-9eec-bf08346d05b5",
     "versions": [
       {
+        "version": "0.1.40.0",
+        "changelog": "- \"Done with it\" button on movie and series pages: viewers mark what they are done with, so the admin knows what may be deleted\n- Clean up (admins): new list \"Viewers say it can go\" with who marked each title and when, its size, and Keep or Delete (optionally also from Radarr/Sonarr)\n- Plugin setting to turn the feature off",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.40.0.zip",
+        "checksum": "c667f73709f48ad463e61109eb126633",
+        "timestamp": "2026-12-20T20:17:15Z"
+      },
+      {
         "version": "0.1.39.0",
         "changelog": "- Requests: when something you requested becomes available, you get a notice on your next visit (with a link to the title) and a dot on the Requests tab until you open My requests",
         "targetAbi": "12.4.0.0",

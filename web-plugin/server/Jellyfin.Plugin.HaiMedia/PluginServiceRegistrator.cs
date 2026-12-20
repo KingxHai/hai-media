@@ -17,6 +17,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         });
         serviceCollection.AddSingleton<SeerrClient>();
         serviceCollection.AddSingleton<Arr.SonarrClient>();
+        serviceCollection.AddSingleton<Done.DoneStore>();
         serviceCollection.AddHostedService<InjectionService>();
         // Request-time injection: works without File Transformation (and never injects twice when both run)
         serviceCollection.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, IndexInjectionStartupFilter>();

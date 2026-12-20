@@ -266,6 +266,16 @@ class AdminRepository(private val jf: JellyfinRepository) {
         }.getOrElse { false to (it.message ?: it.javaClass.simpleName) }
     }
 
+    /** "Klaar mee"-markeringen van kijkers (Hai Media-plugin). */
+    val done = DoneRepository(jf)
+
+    /** Films/series op id, met provider-ids (voor posters en verwijderen via Jellyseerr). */
+    suspend fun itemsByIds(ids: List<UUID>): List<BaseItemDto> = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) emptyList()
+        else api().libraryApi.getItems(GetItemsRequest(ids = ids, fields = listOf(ItemFields.PROVIDER_IDS, ItemFields.DATE_CREATED),
+            imageTypeLimit = 1, enableImageTypes = listOf(ImageType.PRIMARY))).content.items
+    }
+
     /** Bestandsgrootte van een film, of van alle afleveringen van een serie (bytes; null = onbekend). */
     suspend fun titleSize(item: BaseItemDto): Long? = withContext(Dispatchers.IO) {
         val parts = if (item.type == BaseItemKind.SERIES) api().libraryApi.getItems(

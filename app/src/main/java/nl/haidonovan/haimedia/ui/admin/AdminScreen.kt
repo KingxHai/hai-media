@@ -134,6 +134,10 @@ data class AdminState(
     val sizes: Map<UUID, Long> = emptyMap(),
     /** Sonarr is gekoppeld in de Hai Media-plugin (seizoen verwijderen = daar ook niet meer volgen). */
     val sonarr: Boolean = false,
+    /** "Mag weg volgens kijkers" (null = niet geladen of niet beschikbaar; zie [doneLoaded]). */
+    val done: nl.haidonovan.haimedia.data.Done.Overview? = null,
+    val doneLoaded: Boolean = false,
+    val doneItems: Map<UUID, BaseItemDto> = emptyMap(),
 )
 
 class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
@@ -222,6 +226,26 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
         loadSizes(listOf(seriesId))   // the show's total changed (the list's own size request keys on the same ids)
     }
 
+    /** Titels die kijkers als "klaar mee" markeerden (alleen met de Hai Media-plugin). */
+    fun loadDone() = viewModelScope.launch {
+        val o = repo.done.list()
+        val items = o?.items?.map { it.itemId }?.let { ids -> runCatching { repo.itemsByIds(ids) }.getOrDefault(emptyList()) }.orEmpty()
+        state.value = state.value.copy(done = o, doneLoaded = true, doneItems = items.associateBy { it.id })
+    }
+
+    /** Markeringen van een titel weghalen (na verwijderen, of "Houden"). */
+    fun clearDone(id: UUID, deleted: Boolean) = viewModelScope.launch {
+        val name = state.value.done?.items?.firstOrNull { it.itemId == id }?.name.orEmpty()
+        val ok = repo.done.clear(id)
+        if (ok || deleted) state.value = state.value.copy(done = state.value.done?.let { d -> d.copy(items = d.items.filter { it.itemId != id }) })
+        note(when {
+            deleted -> tr("$name verwijderd", "$name deleted")
+            ok -> tr("$name blijft staan", "$name stays")
+            else -> tr("Markering weghalen lukte niet", "Couldn't clear the mark")
+        })
+        if (deleted) loadCleanup()
+    }
+
     /** Groottes voor de titels in beeld (3 tegelijk; elke titel één keer). */
     private val sizeAsked = HashSet<UUID>()
     fun loadSizes(ids: List<UUID>) {
@@ -231,7 +255,7 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
             val gate = kotlinx.coroutines.sync.Semaphore(3)
             todo.map { id ->
                 launch {
-                    val item = state.value.cleanupItems[id]
+                    val item = state.value.cleanupItems[id] ?: state.value.doneItems[id]
                     // a title (movie: its file; show: all episodes) or a season id (its episodes)
                     val size = gate.withPermit { runCatching { if (item != null) repo.titleSize(item) else repo.parentSize(id) }.getOrNull() } ?: -1L
                     state.value = state.value.copy(sizes = state.value.sizes + (id to size))
@@ -332,7 +356,7 @@ fun AdminScreen(repo: AdminRepository, onBack: () -> Unit, openItem: (UUID) -> U
     LaunchedEffect(tab) {
         when (tab) {
             AdminTab.ACTIVITY -> vm.loadActivity()
-            AdminTab.LIBRARY -> { if (s.newest == null) vm.loadNewest(); if (s.cleanup == null) vm.loadCleanup() }
+            AdminTab.LIBRARY -> { if (s.newest == null) vm.loadNewest(); if (s.cleanup == null) vm.loadCleanup(); if (!s.doneLoaded) vm.loadDone() }
             AdminTab.USERS -> vm.loadDevices()
             AdminTab.SERVER -> while (true) { vm.loadMaintenance(); delay(8_000) }
             else -> {}
