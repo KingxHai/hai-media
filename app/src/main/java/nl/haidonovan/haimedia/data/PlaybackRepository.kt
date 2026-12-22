@@ -25,6 +25,7 @@ import nl.haidonovan.haimedia.player.TrackChooser
 import nl.haidonovan.haimedia.player.TranscodeReasons
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.HttpMethod
+import org.jellyfin.sdk.api.client.exception.InvalidStatusException
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
 import org.jellyfin.sdk.api.client.extensions.sessionApi
@@ -177,7 +178,12 @@ class PlaybackRepository(
             }
         }
         if (!explicit) {
-            val base = SubtitleRules.languagePrefs(languagePrefs(settings), subtitlePrefs.current())
+            val own = SubtitleRules.languagePrefs(languagePrefs(settings), subtitlePrefs.current())
+            val base = when {
+                own.noFixedLanguage && pluginPicksOriginal() -> own.copy(serverAudioIndex = plan.audioIndex, originalLanguage = originalLanguageOf(itemId))
+                own.serverWantsOriginal || own.preferOriginalLanguage -> own.copy(originalLanguage = originalLanguageOf(itemId))
+                else -> own
+            }
             // Seriekeuze (detailpagina of speler) gaat voor de algemene voorkeuren
             val series = (seriesKey ?: seriesIdOf(itemId))?.let { SeriesTracksSync.refresh(); prefs.seriesTracks(it) }
             val langs = series?.applyTo(base) ?: base
@@ -200,6 +206,33 @@ class PlaybackRepository(
     private suspend fun seriesIdOf(itemId: UUID): String? = seriesIds.getOrPut(itemId) {
         runCatching { api().libraryApi.getItem(itemId = itemId).content.seriesId?.toString() }
             .onFailure { Log.w(TAG, "Serie-id ophalen mislukt", it) }.getOrNull()
+    }
+
+    private var pluginOriginal: Boolean? = null
+
+    /** Kiest de Hai Media-plugin op de server de oorspronkelijke taal? (false zonder plugin; netwerkfout = later opnieuw vragen) */
+    private suspend fun pluginPicksOriginal(): Boolean = pluginOriginal ?: try {
+        val raw = api().request(HttpMethod.GET, "/HaiMedia/Config", emptyMap(), emptyMap(), null)
+        PluginFeatures.originalAudio(raw.body.decodeToString()).also { pluginOriginal = it }
+    } catch (e: InvalidStatusException) {
+        false.also { pluginOriginal = it }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Plugininstellingen ophalen mislukt", e); false
+    }
+
+    private val originalLanguages = mutableMapOf<UUID, String?>()
+
+    /** Originele taal (gecachet). Bij een aflevering staat die meestal alleen bij de serie. */
+    private suspend fun originalLanguageOf(itemId: UUID): String? {
+        if (itemId in originalLanguages) return originalLanguages[itemId]
+        return runCatching {
+            val item = api().libraryApi.getItem(itemId = itemId).content
+            item.originalLanguage?.takeIf { it.isNotBlank() }
+                ?: item.seriesId?.let { api().libraryApi.getItem(itemId = it).content.originalLanguage?.takeIf { l -> l.isNotBlank() } }
+        }.onSuccess { originalLanguages[itemId] = it }
+            .onFailure { Log.w(TAG, "Originele taal ophalen mislukt", it) }.getOrNull()
     }
 
     private suspend fun request(

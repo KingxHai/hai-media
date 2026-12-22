@@ -34,6 +34,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>"Done, may be deleted" button on movie/series pages + the admin list (hm-done.js).</summary>
     public bool EnableDone { get; set; } = true;
 
+    /// <summary>
+    /// Start films and episodes in their original language for everyone without a fixed audio language. Off by default:
+    /// it changes what other apps on this server play as well.
+    /// </summary>
+    public bool EnableOriginalAudio { get; set; }
+
     /// <summary>Developer demo page + home row from hm-demo.js.</summary>
     public bool EnableDemo { get; set; }
 }

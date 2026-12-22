@@ -285,7 +285,7 @@ data class SeriesTracks(val audio: String? = null, val subtitle: String? = null)
     /** De taalvoorkeuren met de seriekeuze erover. */
     fun applyTo(base: LanguagePrefs): LanguagePrefs {
         var l = base
-        audio?.let { l = l.copy(audioLanguage = it, preferOriginalLanguage = false) }
+        audio?.let { l = l.copy(audioLanguage = it, preferOriginalLanguage = false, serverAudioIndex = null) }
         when (subtitle) {
             null -> Unit
             OFF -> l = l.copy(subtitleMode = org.jellyfin.sdk.model.api.SubtitlePlaybackMode.NONE)

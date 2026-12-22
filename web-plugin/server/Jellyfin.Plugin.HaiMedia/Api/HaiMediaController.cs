@@ -80,6 +80,7 @@ public class HaiMediaController : ControllerBase
                 heroTrailers = c.EnableHero && c.EnableHeroTrailers,
                 seriesTracks = c.EnableSeriesTracks,
                 done = c.EnableDone,
+                originalAudio = c.EnableOriginalAudio,
             },
             modules,
         });

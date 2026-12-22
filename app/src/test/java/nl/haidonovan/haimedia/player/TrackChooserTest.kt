@@ -41,6 +41,46 @@ class TrackChooserTest {
         assertEquals(1, TrackChooser.chooseAudio(audio, LanguagePrefs(preferOriginalLanguage = true)))
     }
 
+    /** Meertalige release: Frans als standaardspoor, Engels als origineel. */
+    private val multi = listOf(
+        StreamInfo(1, language = "fre", isDefault = true, channels = 6),
+        StreamInfo(2, language = "eng", channels = 6),
+    )
+    private val serverOriginal = LanguagePrefs(audioLanguage = "OriginalLanguage", playDefaultAudioTrack = true)
+
+    @Test fun serverOriginalPicksOriginalOverDefaultTrack() {
+        assertEquals(2, TrackChooser.chooseAudio(multi, serverOriginal.copy(originalLanguage = "en")))
+        assertEquals(1, TrackChooser.chooseAudio(multi, serverOriginal.copy(originalLanguage = "fr")))
+        assertEquals(1, TrackChooser.chooseAudio(audio, serverOriginal.copy(originalLanguage = "ja")))
+    }
+
+    @Test fun serverOriginalWithoutMetadataUsesFlagThenEnglish() {
+        val flagged = listOf(multi[0], multi[1].copy(language = "spa", isOriginal = true), StreamInfo(3, language = "eng"))
+        assertEquals(2, TrackChooser.chooseAudio(flagged, serverOriginal))
+        assertEquals(2, TrackChooser.chooseAudio(multi, serverOriginal))
+    }
+
+    @Test fun serverOriginalMissingTrackFallsBackToEnglish() {
+        assertEquals(2, TrackChooser.chooseAudio(multi, serverOriginal.copy(originalLanguage = "ko")))
+        assertEquals(1, TrackChooser.chooseAudio(multi.take(1), serverOriginal.copy(originalLanguage = "ko")))
+    }
+
+    @Test fun ownOriginalPreferenceUsesMetadata() {
+        assertEquals(2, TrackChooser.chooseAudio(multi, LanguagePrefs(preferOriginalLanguage = true, originalLanguage = "en")))
+    }
+
+    @Test fun pluginChoiceIsFollowedUnlessTheSeriesHasItsOwn() {
+        val p = LanguagePrefs(serverAudioIndex = 1, originalLanguage = "en")
+        assertEquals(1, TrackChooser.chooseAudio(multi, p))
+        assertEquals(2, TrackChooser.chooseAudio(multi, SeriesTracks(audio = "eng").applyTo(p)))
+        assertEquals(2, TrackChooser.chooseAudio(multi, p.copy(serverAudioIndex = 9)))
+    }
+
+    @Test fun seriesChoiceBeatsServerOriginal() {
+        val l = SeriesTracks(audio = "fra").applyTo(serverOriginal.copy(originalLanguage = "en"))
+        assertEquals(1, TrackChooser.chooseAudio(multi, l))
+    }
+
     @Test fun unknownLanguagesUseDefaultFlag() {
         val a = listOf(StreamInfo(1, language = "fra"), StreamInfo(2, language = "spa", isDefault = true))
         assertEquals(2, TrackChooser.chooseAudio(a, LanguagePrefs()))

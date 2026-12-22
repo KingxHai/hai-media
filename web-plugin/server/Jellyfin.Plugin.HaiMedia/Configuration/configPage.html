@@ -52,6 +52,8 @@
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableLogbook" /><span data-hm="fLogbook"></span></label></div>
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableSeriesTracks" /><span data-hm="fTracks"></span></label></div>
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableDone" /><span data-hm="fDone"></span></label></div>
+                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="EnableOriginalAudio" /><span data-hm="fOriginalAudio"></span></label>
+                        <div class="fieldDescription checkboxFieldDescription" data-hm="originalAudioHelp"></div></div>
                     <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="EnableDemo" /><span data-hm="fDemo"></span></label></div>
                     <div class="fieldDescription" data-hm="reloadHelp"></div>
                 </div>
@@ -82,6 +84,9 @@
                 fHero: ['Uitgelicht bovenaan de startpagina (vervangt Media Bar)', 'Featured carousel on the home page (replaces Media Bar)'],
                 fTracks: ['Audio- en ondertiteltaal per serie', 'Audio and subtitle language per series'],
                 fDone: ['Knop "Klaar mee" op film- en seriepagina\'s + lijst voor beheerders in Opruimen', 'Button "Done with it" on movie and series pages + a list for admins in Clean up'],
+                fOriginalAudio: ['Films en series starten in hun oorspronkelijke taal', 'Films and series start in their original language'],
+                originalAudioHelp: ['Voor iedereen die geen vaste geluidstaal heeft ingesteld, in alle apps op deze server. Is de oorspronkelijke taal er niet bij, dan Engels. Wie zelf een ander spoor kiest, houdt dat.',
+                                    'For everyone who has not set a fixed audio language, in every app on this server. English when the original language is not in the file. Viewers who pick another track keep it.'],
                 fDemo: ['Demopagina (voor ontwikkelaars)', 'Demo page (for developers)'],
                 reloadHelp: ['Na opslaan: herlaad de webpagina om het effect te zien.', 'After saving: reload the web page to see the effect.'],
                 save: ['Opslaan', 'Save'],
@@ -103,7 +108,7 @@
             var page = document.querySelector('#HaiMediaConfigPage');
             page.querySelectorAll('[data-hm]').forEach(function (el) { var k = el.getAttribute('data-hm'); if (T[k]) el.textContent = t(k); });
             var ids = ['SeerrUrl', 'SeerrApiKey', 'SonarrUrl', 'SonarrApiKey'];
-            var flags = ['EnableRequests', 'EnableHero', 'EnableHeroTrailers', 'EnableHome', 'EnableLogbook', 'EnableSeriesTracks', 'EnableDone', 'EnableDemo'];
+            var flags = ['EnableRequests', 'EnableHero', 'EnableHeroTrailers', 'EnableHome', 'EnableLogbook', 'EnableSeriesTracks', 'EnableDone', 'EnableOriginalAudio', 'EnableDemo'];
 
             function loadStatus() {
                 var box = page.querySelector('#hmStatus');

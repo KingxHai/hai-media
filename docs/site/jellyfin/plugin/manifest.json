@@ -3,6 +3,14 @@
     "guid": "cc8db610-3d4b-4d6b-9eec-bf08346d05b5",
     "versions": [
       {
+        "version": "0.1.41.0",
+        "changelog": "- New setting \"Films and series start in their original language\" (off by default): a release with French as its default track starts in English when the film is English, and a French film starts in French\n- Works in every app on the server, for everyone who has not set a fixed audio language; a track you picked yourself for a title is kept\n- When the original language is unknown or missing, the track marked as original is used, then English",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.41.0.zip",
+        "checksum": "ab0883b612818472cc8ac5b13ece9016",
+        "timestamp": "2026-12-22T21:29:44Z"
+      },
+      {
         "version": "0.1.40.0",
         "changelog": "- \"Done with it\" button on movie and series pages: viewers mark what they are done with, so the admin knows what may be deleted\n- Clean up (admins): new list \"Viewers say it can go\" with who marked each title and when, its size, and Keep or Delete (optionally also from Radarr/Sonarr)\n- Plugin setting to turn the feature off",
         "targetAbi": "12.4.0.0",

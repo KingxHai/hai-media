@@ -26,9 +26,24 @@ data class LanguagePrefs(
     val subtitleMode: SubtitlePlaybackMode = SubtitlePlaybackMode.DEFAULT,
     val playDefaultAudioTrack: Boolean = true,
     val preferOriginalLanguage: Boolean = false,
+    /** Originele taal van de film of serie (Jellyfin-metadata); null = onbekend. */
+    val originalLanguage: String? = null,
+    /** Keuze van de server als de Hai Media-plugin daar de oorspronkelijke taal kiest (houdt ook je eigen keuze per titel). */
+    val serverAudioIndex: Int? = null,
     /** Terugval als de server geen taal heeft: Nederlands, dan Engels. */
     val fallbackLanguages: List<String> = listOf("nld", "eng"),
-)
+) {
+    /** De server staat op "Oorspronkelijke taal" (Jellyfin 12) in plaats van op een vaste taal. */
+    val serverWantsOriginal: Boolean get() = audioLanguage.equals(ORIGINAL, ignoreCase = true)
+
+    /** Geen vaste taal ingesteld op de server: dan mag de plugin kiezen. */
+    val noFixedLanguage: Boolean get() = audioLanguage.isNullOrBlank() || serverWantsOriginal
+
+    companion object {
+        /** Waarde van AudioLanguagePreference voor "Oorspronkelijke taal". */
+        const val ORIGINAL = "OriginalLanguage"
+    }
+}
 
 data class TrackChoice(val audioIndex: Int?, val subtitleIndex: Int?)
 
@@ -53,9 +68,15 @@ object TrackChooser {
                 .sortedWith(compareByDescending<StreamInfo> { it.isDefault }.thenByDescending { it.channels ?: 0 })
                 .firstOrNull()
         }
+        prefs.serverAudioIndex?.let { i -> if (audio.any { it.index == i }) return i }
+        if (prefs.serverWantsOriginal) {
+            // Het standaardspoor telt hier pas als laatste: dat is bij meertalige releases vaak een nasynchronisatie.
+            return (original(internal, prefs.originalLanguage) ?: inLang("eng")
+                ?: internal.firstOrNull { it.isDefault } ?: internal.first()).index
+        }
         prefs.audioLanguage.takeUnless { it.isNullOrBlank() }?.let { inLang(it)?.let { s -> return s.index } }
         if (prefs.preferOriginalLanguage) {
-            internal.firstOrNull { it.isOriginal }?.let { return it.index }
+            original(internal, prefs.originalLanguage)?.let { return it.index }
             internal.firstOrNull { it.isDefault }?.let { return it.index }
         }
         if (prefs.audioLanguage.isNullOrBlank()) {
@@ -63,6 +84,17 @@ object TrackChooser {
         }
         if (prefs.playDefaultAudioTrack) internal.firstOrNull { it.isDefault }?.let { return it.index }
         return internal.first().index
+    }
+
+    /**
+     * Het spoor in de originele taal. Is die taal bekend, dan telt alleen die (een los "original"-vlaggetje kan fout
+     * staan); anders het spoor dat als origineel is gemarkeerd.
+     */
+    private fun original(audio: List<StreamInfo>, language: String?): StreamInfo? {
+        val want = normalizeLanguage(language) ?: return audio.firstOrNull { it.isOriginal }
+        return audio.filter { normalizeLanguage(it.language) == want }
+            .sortedWith(compareByDescending<StreamInfo> { it.isOriginal }.thenByDescending { it.isDefault }.thenByDescending { it.channels ?: 0 })
+            .firstOrNull()
     }
 
     fun chooseSubtitle(subs: List<StreamInfo>, prefs: LanguagePrefs, audioLanguage: String?): Int? {
