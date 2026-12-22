@@ -125,6 +125,26 @@ class AdminRepository(private val jf: JellyfinRepository) {
     suspend fun storage(): SystemStorageDto = withContext(Dispatchers.IO) { api().systemApi.getSystemStorage().content }
     suspend fun tasks(): List<TaskInfo> = withContext(Dispatchers.IO) { api().scheduledTaskApi.getTasks(isHidden = false).content }
     suspend fun startTask(id: String) = withContext(Dispatchers.IO) { api().scheduledTaskApi.startTask(id) }
+    suspend fun stopTask(id: String) = withContext(Dispatchers.IO) { api().scheduledTaskApi.stopTask(id) }
+    suspend fun logs(): List<org.jellyfin.sdk.model.api.LogFile> = withContext(Dispatchers.IO) { api().systemApi.getServerLogs().content }
+    /** Platte tekst; de SDK zelf verwacht hier ten onrechte JSON. */
+    suspend fun log(name: String): String = withContext(Dispatchers.IO) {
+        api().request(org.jellyfin.sdk.api.client.HttpMethod.GET, "/System/Logs/Log", emptyMap(), mapOf("name" to name), null).body.decodeToString()
+    }
+    suspend fun backups(): List<org.jellyfin.sdk.model.api.BackupManifestDto> = withContext(Dispatchers.IO) { org.jellyfin.sdk.api.operations.BackupApi(api()).listBackups().content }
+    /** Alleen de database: gebruikers, kijkstatus, instellingen; Jellyfin doet de config er altijd bij. */
+    suspend fun createBackup() = withContext(Dispatchers.IO) {
+        org.jellyfin.sdk.api.operations.BackupApi(api()).createBackup(org.jellyfin.sdk.model.api.BackupOptionsDto(metadata = false, trickplay = false, subtitles = false, database = true))
+    }
+    suspend fun setPlugin(id: UUID, version: String, on: Boolean) = withContext(Dispatchers.IO) {
+        if (on) api().pluginApi.enablePlugin(id, version) else api().pluginApi.disablePlugin(id, version)
+    }
+    suspend fun uninstallPlugin(id: UUID, version: String) = withContext(Dispatchers.IO) { api().pluginApi.uninstallPluginByVersion(id, version) }
+    /** Eén bibliotheek: nieuwe en verwijderde bestanden zoeken, zoals "Bibliotheek scannen" in het dashboard. */
+    suspend fun scanLibrary(id: UUID) = withContext(Dispatchers.IO) {
+        val mode = org.jellyfin.sdk.model.api.MetadataRefreshMode.DEFAULT
+        api().libraryApi.refreshItem(id, metadataRefreshMode = mode, imageRefreshMode = mode, replaceAllMetadata = false, replaceAllImages = false)
+    }
     suspend fun scanLibraries() = withContext(Dispatchers.IO) { api().libraryApi.refreshLibrary() }
     suspend fun restartServer() = withContext(Dispatchers.IO) { api().systemApi.restartApplication() }
     suspend fun packages(): List<PackageInfo> = withContext(Dispatchers.IO) { api().pluginApi.getPackages().content }

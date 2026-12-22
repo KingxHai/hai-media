@@ -119,6 +119,19 @@ data class AdminState(
     val storage: org.jellyfin.sdk.model.api.SystemStorageDto? = null,
     val tasks: List<org.jellyfin.sdk.model.api.TaskInfo> = emptyList(),
     val packages: List<org.jellyfin.sdk.model.api.PackageInfo> = emptyList(),
+    /** Plugins die nu worden bijgewerkt. */
+    val installing: Set<UUID> = emptySet(),
+    /** Herstart gevraagd; wachten tot de server weer antwoordt. */
+    val restarting: Boolean = false,
+    /** Herstart uitgesteld: wie er nog kijkt. Null = we wachten nergens op. */
+    val restartWaiting: List<String>? = null,
+    val logs: List<org.jellyfin.sdk.model.api.LogFile> = emptyList(),
+    val logLines: List<LogLine>? = null,
+    val logError: String? = null,
+    /** Null = deze server kent geen back-ups (Jellyfin ouder dan 10.11). */
+    val backups: List<org.jellyfin.sdk.model.api.BackupManifestDto>? = null,
+    val backingUp: Boolean = false,
+    val scanLibraries: List<Pair<UUID, String>> = emptyList(),
     val devices: List<org.jellyfin.sdk.model.api.DeviceInfoDto>? = null,
     val newest: List<BaseItemDto>? = null,
     val quality: Quality? = null,
@@ -143,7 +156,7 @@ data class AdminState(
 class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
     val state = MutableStateFlow(AdminState())
 
-    init { refreshSessions(); loadStats(); loadServer() }
+    init { refreshSessions(); loadStats(); loadServer(); loadMaintenance() }
 
     private fun note(text: String) { state.value = state.value.copy(notice = text) }
     fun clearNotice() { state.value = state.value.copy(notice = null) }
@@ -160,6 +173,65 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
         runCatching { repo.packages() }.onSuccess { state.value = state.value.copy(packages = it) }
         runCatching { repo.system() }.onSuccess { state.value = state.value.copy(system = it) }
         runCatching { repo.plugins() }.onSuccess { p -> state.value = state.value.copy(plugins = p.sortedBy { it.name.lowercase() }) }
+        runCatching { repo.logs() }.onSuccess { l -> state.value = state.value.copy(logs = l.sortedByDescending { it.dateModified }) }
+        loadBackups()
+    }
+
+    private suspend fun loadBackups() {
+        runCatching { repo.backups() }.onSuccess { l -> state.value = state.value.copy(backups = l.sortedByDescending { it.dateCreated }) }
+    }
+
+    private var logJob: kotlinx.coroutines.Job? = null
+    fun openLog(f: org.jellyfin.sdk.model.api.LogFile) {
+        logJob?.cancel()
+        state.value = state.value.copy(logLines = null, logError = null)
+        if (f.size > 30_000_000) { state.value = state.value.copy(logError = tr("Dit logboek is te groot om hier te openen", "This log is too large to open here")); return }
+        logJob = viewModelScope.launch {
+            runCatching { val raw = repo.log(f.name); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ServerLog.parse(raw) } }
+                .onSuccess { state.value = state.value.copy(logLines = it) }
+                .onFailure { if (it !is kotlinx.coroutines.CancellationException) state.value = state.value.copy(logError = failText(it)) }
+        }
+    }
+    fun closeLog() { logJob?.cancel(); state.value = state.value.copy(logLines = null, logError = null) }
+
+    /** Alleen als niemand kijkt. De aanvraag zelf kan verlopen terwijl Jellyfin doorwerkt, dus daarna kijken of hij er staat. */
+    fun backup() = viewModelScope.launch {
+        if (state.value.backingUp) return@launch
+        val names = runCatching { repo.sessions() }.getOrElse { note(failText(it)); return@launch }.let { RestartGuard.watching(it) }
+        if (names.isNotEmpty()) { note(tr("Geen back-up gemaakt: ${names.joinToString(", ")} kijkt nu", "No backup made: ${names.joinToString(", ")} is watching")); return@launch }
+        state.value = state.value.copy(backingUp = true)
+        try {
+            val before = repo.backups().map { it.path }.toSet()
+            val call: Result<Any> = runCatching { repo.createBackup() }
+            val refused = call.exceptionOrNull() as? org.jellyfin.sdk.api.client.exception.InvalidStatusException
+            val ok = refused == null && kotlinx.coroutines.withTimeoutOrNull(600_000) {
+                while (runCatching { repo.backups() }.getOrNull()?.any { it.path !in before } != true) delay(3000)
+                true
+            } == true
+            loadBackups()
+            note(if (ok) tr("Back-up gemaakt", "Backup made") else tr("Back-up mislukt; kijk in het logboek", "Backup failed; check the log"))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { note(failText(e)) }
+        finally { state.value = state.value.copy(backingUp = false) }
+    }
+
+    fun stopTask(id: String, name: String) = viewModelScope.launch {
+        runCatching { repo.stopTask(id) }.onSuccess { note(tr("$name gestopt", "$name stopped")); delay(1200); loadMaintenance() }.onFailure { note(failText(it)) }
+    }
+    fun setPlugin(p: PluginRow, on: Boolean) = viewModelScope.launch {
+        runCatching { repo.setPlugin(p.id, p.version, on) }.onSuccess {
+            note(if (on) tr("${p.name} gaat aan na een herstart", "${p.name} turns on after a restart") else tr("${p.name} gaat uit na een herstart", "${p.name} turns off after a restart")); loadMaintenance()
+        }.onFailure { note(failText(it)) }
+    }
+    fun uninstallPlugin(p: PluginRow) = viewModelScope.launch {
+        runCatching { repo.uninstallPlugin(p.id, p.version) }.onSuccess { note(tr("${p.name} is weg na een herstart", "${p.name} is gone after a restart")); loadMaintenance() }.onFailure { note(failText(it)) }
+    }
+    fun loadLibraries() = viewModelScope.launch {
+        runCatching { repo.libraries() }.onSuccess { l ->
+            state.value = state.value.copy(scanLibraries = l.mapNotNull { v -> runCatching { java.util.UUID.fromString(v.itemId?.let { if ('-' in it) it else it.replace(Regex("(.{8})(.{4})(.{4})(.{4})(.{12})"), "$1-$2-$3-$4-$5") }) }.getOrNull()?.let { it to v.name.orEmpty() } })
+        }.onFailure { note(failText(it)) }
+    }
+    fun scanLibrary(id: UUID, name: String) = viewModelScope.launch {
+        runCatching { repo.scanLibrary(id) }.onSuccess { note(tr("$name wordt gescand", "Scanning $name")) }.onFailure { note(failText(it)) }
     }
 
     fun loadDevices() = viewModelScope.launch { runCatching { repo.devices() }.onSuccess { d -> state.value = state.value.copy(devices = d.sortedByDescending { it.dateLastActivity }) } }
@@ -284,13 +356,85 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
     fun startTask(id: String, name: String) = viewModelScope.launch {
         runCatching { repo.startTask(id) }.onSuccess { note(tr("$name gestart", "$name started")); delay(1200); loadMaintenance() }.onFailure { note(failText(it)) }
     }
-    fun restart() = viewModelScope.launch {
-        runCatching { repo.restartServer() }.onSuccess { note(tr("Server herstart; even geduld…", "Server is restarting; hang on…")) }.onFailure { note(failText(it)) }
+    private var restartJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Herstart alleen als niemand iets kijkt (ook gepauzeerd telt). Kijkt er iemand, dan wacht hij zolang Beheer open is.
+     * Kunnen we niet zien wie er kijkt, dan herstart hij niet.
+     */
+    fun restart() {
+        if (restartJob?.isActive == true) return
+        restartJob = viewModelScope.launch {
+            try {
+                var idle = 0
+                var waited = false
+                while (true) {
+                    val sessions = runCatching { repo.sessions() }.getOrElse {
+                        if (!waited) { note(tr("Niet herstart: kan niet zien of er iemand kijkt", "Not restarted: can't tell whether anyone is watching")); return@launch }
+                        null
+                    }
+                    val names = sessions?.let { RestartGuard.watching(it) }
+                    // Na wachten pas herstarten als het even stil blijft: tussen twee afleveringen speelt er ook kort niets
+                    idle = if (names?.isEmpty() == true) idle + 1 else 0
+                    if (idle >= (if (waited) RestartGuard.QUIET_CHECKS else 1)) break
+                    waited = true
+                    state.value = state.value.copy(restartWaiting = names?.takeIf { it.isNotEmpty() } ?: state.value.restartWaiting.orEmpty())
+                    delay(10_000)
+                }
+                state.value = state.value.copy(restartWaiting = null, restarting = true)
+                doRestart()
+            } finally { state.value = state.value.copy(restartWaiting = null, restarting = false) }
+            loadMaintenance(); refreshSessions()
+        }
     }
-    fun install(p: org.jellyfin.sdk.model.api.PackageInfo, v: org.jellyfin.sdk.model.api.VersionInfo) = viewModelScope.launch {
-        runCatching { repo.installPackage(p.name, p.guid, v.version, v.repositoryUrl) }
-            .onSuccess { note(tr("${p.name} ${v.version} wordt geïnstalleerd; herstart daarna de server", "Installing ${p.name} ${v.version}; restart the server afterwards")); delay(2500); loadMaintenance() }
-            .onFailure { note(failText(it)) }
+
+    fun cancelRestart() { if (state.value.restartWaiting != null) restartJob?.cancel() }
+
+    private suspend fun doRestart() {
+        runCatching { repo.restartServer() }.exceptionOrNull()?.let { note(failText(it)); return }
+        val start = System.currentTimeMillis()
+        val back = kotlinx.coroutines.withTimeoutOrNull(240_000) {
+            var gone = false
+            var ok = 0
+            while (ok < 2) {
+                delay(2000)
+                val up = runCatching { repo.system() }.isSuccess
+                if (!up) gone = true
+                // Een heel snelle herstart kunnen we missen; na 30 s telt antwoord ook als terug
+                ok = if (up && (gone || System.currentTimeMillis() - start > 30_000)) ok + 1 else 0
+            }
+            true
+        } == true
+        note(if (back) tr("De server is weer terug", "The server is back") else tr("De server reageert nog niet; kijk zo nog eens", "The server isn't responding yet; check again in a moment"))
+    }
+
+    /** Eén voor één installeren en controleren of Jellyfin de nieuwe versie echt heeft klaargezet. */
+    fun installUpdates(rows: List<PluginRow>) = viewModelScope.launch {
+        if (state.value.installing.isNotEmpty()) return@launch
+        val failed = ArrayList<String>()
+        state.value = state.value.copy(installing = rows.map { it.id }.toSet())
+        try {
+            for (r in rows) {
+                val u = r.update ?: continue
+                val ok = runCatching { repo.installPackage(u.pkg.name, u.pkg.guid, u.target.version, u.target.repositoryUrl) }.isSuccess &&
+                    kotlinx.coroutines.withTimeoutOrNull(90_000) {
+                        while (true) {
+                            val p = runCatching { repo.plugins() }.getOrNull()
+                            if (p != null) {
+                                state.value = state.value.copy(plugins = p)
+                                if (p.any { it.id == r.id && it.version == u.target.version }) break
+                            }
+                            delay(1500)
+                        }
+                        true
+                    } == true
+                if (!ok) failed += r.name
+                state.value = state.value.copy(installing = state.value.installing - r.id)
+            }
+        } finally { state.value = state.value.copy(installing = emptySet()) }
+        note(if (failed.isEmpty()) tr("Geïnstalleerd; herstart de server om het te gebruiken", "Installed; restart the server to use it")
+            else tr("Bijwerken mislukt: ", "Update failed: ") + failed.joinToString(", "))
+        loadMaintenance()
     }
     fun setDisabled(u: UserDto, disabled: Boolean) = viewModelScope.launch {
         val pol = u.policy ?: return@launch
@@ -381,7 +525,8 @@ fun AdminScreen(repo: AdminRepository, onBack: () -> Unit, openItem: (UUID) -> U
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdminTab.entries.forEach { t ->
                 val n = if (t == AdminTab.NOW) s.sessions?.count { it.nowPlayingItem != null } ?: 0 else 0
-                SelectPill(t.label + if (n > 0) " · $n" else "", tab == t, { tab = t })
+                val u = if (t == AdminTab.SERVER) PluginUpdates.rows(s.plugins, s.packages).count { it.update != null || it.pending != null } else n
+                SelectPill(t.label + if (u > 0) " · $u" else "", tab == t, { tab = t })
             }
         }
         Spacer(Modifier.height(12.dp))

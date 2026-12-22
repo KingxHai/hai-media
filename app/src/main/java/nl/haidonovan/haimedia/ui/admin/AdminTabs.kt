@@ -78,7 +78,7 @@ import java.util.UUID
 import nl.haidonovan.haimedia.i18n.plural
 import org.jellyfin.sdk.model.api.BaseItemDto
 
-private fun nowUtc(): LocalDateTime = LocalDateTime.now()
+internal fun nowUtc(): LocalDateTime = LocalDateTime.now()
 
 /** Bevestigingsdialoog voor acties die iets veranderen op de server. */
 @Composable
@@ -362,6 +362,7 @@ private val KEY_TASKS = setOf("RefreshLibrary", "RefreshChapterImages", "PluginU
 @Composable
 internal fun ServerTab(s: AdminState, vm: AdminViewModel) {
     var confirm by remember { mutableStateOf<String?>(null) }
+    var managed by remember { mutableStateOf<UUID?>(null) }
     val sys = s.system
     if (sys == null && s.serverError != null) { Message(tr("Serverinfo laden mislukt", "Couldn't load server info"), s.serverError); return }
     Card {
@@ -376,6 +377,7 @@ internal fun ServerTab(s: AdminState, vm: AdminViewModel) {
             PillButton(tr("Server herstarten", "Restart server"), { confirm = "restart" }, icon = Icons.Filled.RestartAlt, style = PillStyle.Tonal)
         }
     }
+    PluginUpdatesCard(s, vm) { confirm = "restart" }
     AlertSettings()
     s.counts?.let { c ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -399,6 +401,8 @@ internal fun ServerTab(s: AdminState, vm: AdminViewModel) {
             (libs + sys).distinctBy { it.second.deviceId ?: it.second.path }.forEach { (name, f) -> StorageRow(name, f) }
         }
     }
+
+    BackupCard(s, vm)
 
     if (s.tasks.isNotEmpty()) {
         Label(tr("GEPLANDE TAKEN", "SCHEDULED TASKS"))
@@ -425,6 +429,7 @@ internal fun ServerTab(s: AdminState, vm: AdminViewModel) {
                         if (t.state == TaskState.RUNNING) Box(Modifier.padding(top = 4.dp)) { Bar(((t.currentProgressPercentage ?: 0.0) / 100).toFloat()) }
                     }
                     if (t.state == TaskState.IDLE) TextButton(onClick = { vm.startTask(t.id.orEmpty(), t.name.orEmpty()) }) { Text(tr("Nu starten", "Run now")) }
+                    if (t.state == TaskState.RUNNING) TextButton(onClick = { vm.stopTask(t.id.orEmpty(), t.name.orEmpty()) }) { Text(tr("Stoppen", "Stop"), color = HaiColors.Koraal) }
                 }
             }
             if (shown.size < sorted.size || allTasks) TextButton(onClick = { allTasks = !allTasks }) {
@@ -433,40 +438,42 @@ internal fun ServerTab(s: AdminState, vm: AdminViewModel) {
         }
     }
 
-    if (s.plugins.isNotEmpty()) {
-        Label(tr("PLUGINS · ${s.plugins.size}", "PLUGINS · ${s.plugins.size}"))
+    val plugins = PluginUpdates.rows(s.plugins, s.packages)
+    if (plugins.isNotEmpty()) {
+        Label(tr("PLUGINS · ${plugins.size}", "PLUGINS · ${plugins.size}"))
         Card {
-            s.plugins.forEach { p ->
-                val pkg = s.packages.firstOrNull { it.guid == p.id }
-                val newest = pkg?.versions?.firstOrNull { AdminLibrary.newer(it.version, p.version) }
-                Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            plugins.forEach { p ->
+                Row(Modifier.clickable { managed = p.id }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Extension, null, Modifier.size(20.dp), tint = HaiColors.Nevel)
                     Column(Modifier.padding(start = 12.dp).weight(1f)) {
                         Text(p.name, style = MaterialTheme.typography.titleSmall)
-                        Text(p.version + (newest?.let { tr(" → ${it.version} beschikbaar", " → ${it.version} available") } ?: ""), style = mono(11),
-                            color = if (newest != null) HaiColors.Biolicht else HaiColors.Nevel)
+                        Text(p.version + (p.pending?.takeIf { it != p.version }?.let { " → $it" } ?: ""), style = mono(11), color = HaiColors.Nevel)
                     }
-                    if (newest != null && pkg != null) TextButton(onClick = { vm.install(pkg, newest) }) { Text(tr("Bijwerken", "Update")) }
-                    else {
-                        val (label, color) = when (p.status) {
-                            PluginStatus.ACTIVE -> tr("Actief", "Active") to HaiColors.Biolicht
-                            PluginStatus.RESTART -> tr("Herstart nodig", "Restart needed") to HaiColors.Koraal
-                            PluginStatus.DISABLED -> tr("Uit", "Disabled") to HaiColors.Nevel
-                            PluginStatus.MALFUNCTIONED, PluginStatus.NOT_SUPPORTED -> tr("Werkt niet", "Broken") to HaiColors.Koraal
-                            else -> p.status.name.lowercase() to HaiColors.Nevel
-                        }
-                        Text(label, style = MaterialTheme.typography.labelMedium, color = color,
-                            modifier = Modifier.border(1.dp, color.copy(alpha = .5f), RoundedCornerShape(99.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
+                    val (label, color) = when {
+                        p.status == PluginStatus.RESTART -> tr("Herstart nodig", "Restart needed") to HaiColors.Koraal
+                        p.status == PluginStatus.DISABLED -> tr("Uit", "Disabled") to HaiColors.Nevel
+                        p.status == PluginStatus.MALFUNCTIONED || p.status == PluginStatus.NOT_SUPPORTED -> tr("Werkt niet", "Broken") to HaiColors.Koraal
+                        p.update != null -> tr("Update klaar", "Update ready") to HaiColors.Biolicht
+                        p.status == PluginStatus.ACTIVE -> tr("Actief", "Active") to HaiColors.Biolicht
+                        else -> p.status.name.lowercase() to HaiColors.Nevel
                     }
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = color,
+                        modifier = Modifier.border(1.dp, color.copy(alpha = .5f), RoundedCornerShape(99.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
                 }
             }
+            if (s.packages.isNotEmpty()) TextButton(onClick = { confirm = "catalog" }) { Text(tr("Plugin toevoegen", "Add a plugin")) }
         }
     }
 
+    LogsCard(s, vm)
+
+    plugins.firstOrNull { it.id == managed }?.let { p ->
+        PluginDialog(p, s.plugins.any { it.id == p.id && it.canUninstall }, vm) { managed = null }
+    }
     when (confirm) {
-        "scan" -> Confirm(tr("Alle bibliotheken scannen?", "Scan all libraries?"), tr("Jellyfin zoekt naar nieuwe en verwijderde bestanden. Dat kan even duren en kost wat rekenkracht.", "Jellyfin looks for new and removed files. This can take a while and uses some CPU."),
-            tr("Scannen", "Scan"), { confirm = null }) { vm.scan() }
-        "restart" -> Confirm(tr("Server herstarten?", "Restart the server?"), tr("Iedereen die nu kijkt, stopt even. De server is binnen een minuut weer terug.", "Everyone watching is interrupted. The server is back within a minute."),
+        "scan" -> ScanDialog(s, vm) { confirm = null }
+        "catalog" -> CatalogDialog(s, vm) { confirm = null }
+        "restart" -> Confirm(tr("Server herstarten?", "Restart the server?"), tr("Dit gebeurt alleen als niemand iets kijkt. Kijkt er nog iemand, dan wacht de herstart tot die klaar is.", "This only happens when nobody is watching. If someone still is, the restart waits until they're done."),
             tr("Herstarten", "Restart"), { confirm = null }) { vm.restart() }
     }
 }

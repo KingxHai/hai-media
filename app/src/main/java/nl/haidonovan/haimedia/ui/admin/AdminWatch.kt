@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -39,6 +40,7 @@ enum class AdminAlert(val key: String, private val nl: String, private val en: S
     NEW_USER("new_user", "Nieuwe gebruiker", "New user", "Er is een account bijgekomen", "An account was added"),
     DISK("disk", "Schijf bijna vol", "Disk almost full", "Minder dan 10 % vrij", "Less than 10% free"),
     TASK_FAILED("task_failed", "Taak mislukt", "Task failed", "Een geplande taak gaf een fout", "A scheduled task failed"),
+    PLUGIN_UPDATE("plugin_update", "Plugin-updates", "Plugin updates", "Er is een nieuwe versie, of een update wacht op een herstart", "There is a new version, or an update is waiting for a restart"),
     SERVER_DOWN("server_down", "Server onbereikbaar", "Server unreachable", "Na een half uur zonder verbinding (en weer terug)", "After half an hour without a connection (and when it's back)");
     val label get() = tr(nl, en)
     val sub get() = tr(nlSub, enSub)
@@ -56,6 +58,9 @@ object AdminWatch {
     private val DOWN_COUNT = intPreferencesKey("down_count")
     private val DOWN_NOTIFIED = booleanPreferencesKey("down_notified")
     private val DISK_NOTIFIED = booleanPreferencesKey("disk_notified")
+    private val LAST_PLUGIN_CHECK = longPreferencesKey("last_plugin_check")
+    private val PLUGINS_NOTIFIED = stringSetPreferencesKey("plugins_notified")
+    private const val PLUGIN_CHECK_MS = 6 * 3600_000L
 
     fun enabled(ctx: Context): Flow<Set<AdminAlert>> = ctx.adminWatchStore.data.map { p -> AdminAlert.entries.filter { p[on(it)] == true }.toSet() }
 
@@ -148,6 +153,17 @@ object AdminWatch {
                 notify(ctx, 4004, tr("Schijf bijna vol", "Disk almost full"), full.joinToString("\n") { "${it.path}: ${AdminLibrary.bytes(it.freeSpace)} " + tr("vrij", "free") })
                 store.edit { it[DISK_NOTIFIED] = true }
             } else if (full.isEmpty()) store.edit { it[DISK_NOTIFIED] = false }
+        }
+
+        // Plugin-updates: hooguit elke 6 uur (de server haalt er alle plugin-repositories voor op), per versie één melding
+        if (AdminAlert.PLUGIN_UPDATE in on && System.currentTimeMillis() - (prefs[LAST_PLUGIN_CHECK] ?: 0) > PLUGIN_CHECK_MS) runCatching {
+            PluginUpdates.rows(repo.plugins(), repo.packages()).filter { it.update != null || (it.pending != null && it.pending != it.version) }
+        }.onSuccess { list ->
+            val now = list.associateBy { "${it.id}:${it.update?.target?.version ?: ("herstart " + it.pending)}" }
+            val fresh = now.filterKeys { it !in prefs[PLUGINS_NOTIFIED].orEmpty() }.values
+            store.edit { it[LAST_PLUGIN_CHECK] = System.currentTimeMillis(); it[PLUGINS_NOTIFIED] = now.keys }
+            if (fresh.isNotEmpty()) notify(ctx, 4006, if (fresh.any { it.update != null }) tr("Plugin-update beschikbaar", "Plugin update available") else tr("Herstart nodig voor plugin-update", "Restart needed for a plugin update"),
+                fresh.joinToString("\n") { "${it.name} ${it.version} → ${it.update?.target?.version ?: it.pending}" })
         }
 
         // Geplande taken die mislukten sinds de vorige controle
