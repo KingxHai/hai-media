@@ -247,6 +247,10 @@ object AdminLibrary {
         }
     }
 
+    /** "Dune verwijderd · 22 GB vrijgemaakt"; zonder grootte alleen dat het weg is. */
+    fun deletedText(name: String, bytes: Long): String =
+        tr("$name verwijderd", "$name deleted") + if (bytes > 0) tr(" · ${bytes(bytes)} vrijgemaakt", " · ${bytes(bytes)} freed") else ""
+
     /** Is [candidate] een hogere versie dan [installed]? ("1.10.0.0" > "1.9.2.0") */
     fun newer(candidate: String, installed: String): Boolean {
         val a = candidate.split('.').map { it.toIntOrNull() ?: 0 }; val b = installed.split('.').map { it.toIntOrNull() ?: 0 }

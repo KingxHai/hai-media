@@ -258,7 +258,7 @@ class AdminRepository(private val jf: JellyfinRepository) {
         api().libraryApi.getItems(
             GetItemsRequest(parentId = id, recursive = true, includeItemTypes = listOf(BaseItemKind.EPISODE),
                 fields = listOf(ItemFields.MEDIA_SOURCES), enableImages = false, limit = 5000)
-        ).content.items.sumOf { p -> p.mediaSources?.firstOrNull()?.size ?: 0L }.takeIf { it > 0 }
+        ).content.items.sumOf { fileSize(it) }.takeIf { it > 0 }
     }
 
     /** Is Sonarr gekoppeld in de Hai Media-plugin op de server? (false als de plugin of het eindpunt ontbreekt) */
@@ -303,8 +303,16 @@ class AdminRepository(private val jf: JellyfinRepository) {
                 fields = listOf(ItemFields.MEDIA_SOURCES), enableImages = false, limit = 5000)
         ).content.items
         else api().libraryApi.getItems(GetItemsRequest(ids = listOf(item.id), fields = listOf(ItemFields.MEDIA_SOURCES), enableImages = false)).content.items
-        parts.sumOf { p -> p.mediaSources?.firstOrNull()?.size ?: 0L }.takeIf { it > 0 }
+        parts.sumOf { fileSize(it) }.takeIf { it > 0 }
     }
+
+    /** Alle versies van een titel samen (4K naast 1080p); elk bestand telt één keer. */
+    private fun fileSize(item: BaseItemDto): Long =
+        item.mediaSources.orEmpty().distinctBy { it.path ?: it.id }.sumOf { it.size ?: 0L }
+
+    /** Grootte vlak vóór het verwijderen (daarna weet Jellyfin het niet meer); 0 = onbekend, en dat houdt het verwijderen nooit tegen. */
+    suspend fun sizeBeforeDelete(item: BaseItemDto): Long =
+        kotlinx.coroutines.withTimeoutOrNull(10_000) { runCatching { if (item.type == BaseItemKind.SEASON) parentSize(item.id) else titleSize(item) }.getOrNull() } ?: 0L
 
     /**
      * Alle films en afleveringen met hun streams, in pagina's (voor de kwaliteitsanalyse); [progress] krijgt

@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -513,6 +514,7 @@ private fun CleanupSection(s: AdminState, vm: AdminViewModel, openItem: (UUID) -
         ) { se.id?.let { vm.deleteSeason(r.title.id, it, se.number) } }
     }
     DoneBlock(s, vm, openItem)
+    FreedCard(vm)
     Label(tr("OPRUIMEN · WAT NIEMAND KIJKT", "CLEAN UP · WHAT NOBODY WATCHES"))
     val c = s.cleanup
     when {
@@ -589,6 +591,37 @@ private fun CleanupSection(s: AdminState, vm: AdminViewModel, openItem: (UUID) -
             }
             val total = if (stale) c.stale.size else c.never.size
             if (shown < total) PillButton(tr("Meer tonen (${total - shown})", "Show more (${total - shown})"), { shown += 25 }, style = PillStyle.Tonal)
+        }
+    }
+}
+
+/** Wat het opruimen tot nu toe opleverde; tikken toont de laatste titels. Nog niets verwijderd = niets tonen. */
+@Composable
+private fun FreedCard(vm: AdminViewModel) {
+    val t by vm.freed.total.collectAsState(initial = null)
+    val total = t?.takeIf { it.count > 0 } ?: return
+    var open by rememberSaveable { mutableStateOf(false) }
+    Label(tr("VRIJGEMAAKT", "FREED UP"))
+    Card {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (total.bytes > 0) AdminLibrary.bytes(total.bytes) else tr("Grootte onbekend", "Size unknown"), style = MaterialTheme.typography.titleLarge, color = HaiColors.Biolicht)
+                Text(plural(total.count, "verwijdering met deze app", "verwijderingen met deze app", "deletion with this app", "deletions with this app"),
+                    style = MaterialTheme.typography.bodySmall, color = HaiColors.Nevel)
+            }
+            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) tr("Inklappen", "Collapse") else tr("Wat er weg is", "What was deleted"), tint = HaiColors.Nevel)
+        }
+        if (open) {
+            val now = java.time.LocalDateTime.now()
+            total.items.take(20).forEach { f ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(f.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(Admin.ago(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(f.at), java.time.ZoneId.systemDefault()), now), style = MaterialTheme.typography.bodySmall, color = HaiColors.Nevel)
+                    }
+                    Text(if (f.bytes > 0) AdminLibrary.bytes(f.bytes) else "—", style = mono(11), color = HaiColors.Schuim)
+                }
+            }
         }
     }
 }

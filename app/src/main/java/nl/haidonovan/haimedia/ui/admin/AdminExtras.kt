@@ -206,10 +206,13 @@ fun DeleteTitleFlow(
         tr("Verwijderen", "Delete"), onDismiss = { if (step == 2) onClose() }) {
         step = 3; onBusy(true)
         // the flow stays composed (step 3, no dialog) until the delete is done, so this scope lives long enough
-        scope.launch { val r = runCatching { repo.deleteItem(item.id) }
-            if (r.isSuccess && canArr && alsoArr) {
-                val out = app.seerr.removeEverywhere(seerrType!!, tmdb!!)
-                android.widget.Toast.makeText(context, tr("Verwijderd uit Jellyfin. ", "Deleted from Jellyfin. ") + out.text, android.widget.Toast.LENGTH_LONG).show()
+        scope.launch {
+            val size = repo.sizeBeforeDelete(item)
+            val r = runCatching { repo.deleteItem(item.id) }
+            if (r.isSuccess) {
+                runCatching { app.freed.add(item.name.orEmpty(), size) }
+                val out = if (canArr && alsoArr) app.seerr.removeEverywhere(seerrType!!, tmdb!!).text else null
+                android.widget.Toast.makeText(context, listOfNotNull(AdminLibrary.deletedText(item.name.orEmpty(), size), out).joinToString("\n"), android.widget.Toast.LENGTH_LONG).show()
             }
             onBusy(false)
             if (r.isSuccess) onDeleted() else onFailed(tr("Mislukt: ", "Failed: ") + (r.exceptionOrNull()?.message ?: ""))

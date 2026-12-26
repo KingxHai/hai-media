@@ -153,7 +153,7 @@ data class AdminState(
     val doneItems: Map<UUID, BaseItemDto> = emptyMap(),
 )
 
-class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
+class AdminViewModel(internal val repo: AdminRepository, internal val freed: nl.haidonovan.haimedia.data.FreedLog) : ViewModel() {
     val state = MutableStateFlow(AdminState())
 
     init { refreshSessions(); loadStats(); loadServer(); loadMaintenance() }
@@ -281,8 +281,11 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
      */
     fun deleteSeason(seriesId: UUID, seasonId: UUID, number: Int) = viewModelScope.launch {
         val tvdb = state.value.cleanupItems[seriesId]?.providerIds?.entries?.firstOrNull { it.key.equals("Tvdb", true) }?.value?.toIntOrNull()
+        val show = state.value.cleanupItems[seriesId]?.name.orEmpty()
+        val size = kotlinx.coroutines.withTimeoutOrNull(10_000) { runCatching { repo.parentSize(seasonId) }.getOrNull() } ?: 0L
         val del = runCatching { repo.deleteItem(seasonId) }
         if (del.isFailure) { note(failText(del.exceptionOrNull()!!)); return@launch }
+        runCatching { freed.add(tr("$show · seizoen $number", "$show · season $number"), size) }
         val text = when {
             !state.value.sonarr -> tr("Seizoen $number verwijderd. Sonarr is niet gekoppeld: zet het daar zelf op niet volgen.", "Season $number deleted. Sonarr isn't linked: unmonitor it there yourself.")
             tvdb == null -> tr("Seizoen $number verwijderd. Geen TVDB-nummer bekend: zet het in Sonarr zelf op niet volgen.", "Season $number deleted. No TVDB id known: unmonitor it in Sonarr yourself.")
@@ -291,7 +294,7 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
                 else tr("Seizoen $number verwijderd, maar Sonarr: $msg", "Season $number deleted, but Sonarr: $msg")
             }
         }
-        note(text)
+        note(text + if (size > 0) tr(" ${AdminLibrary.bytes(size)} vrijgemaakt.", " ${AdminLibrary.bytes(size)} freed.") else "")
         sizeAsked.remove(seasonId); sizeAsked.remove(seriesId)
         state.value = state.value.copy(sizes = state.value.sizes - seasonId - seriesId)
         loadCleanup().join()
@@ -488,8 +491,8 @@ class AdminViewModel(internal val repo: AdminRepository) : ViewModel() {
 
 /** Beheer: alleen voor beheerders (zie MeScreen). */
 @Composable
-fun AdminScreen(repo: AdminRepository, onBack: () -> Unit, openItem: (UUID) -> Unit, myId: String = "", myDevice: String = "") {
-    val vm = viewModel(key = "admin") { AdminViewModel(repo) }
+fun AdminScreen(repo: AdminRepository, freed: nl.haidonovan.haimedia.data.FreedLog, onBack: () -> Unit, openItem: (UUID) -> Unit, myId: String = "", myDevice: String = "") {
+    val vm = viewModel(key = "admin") { AdminViewModel(repo, freed) }
     val s by vm.state.collectAsState()
     val tv = LocalIsTv.current
     val side = if (tv) 48.dp else 20.dp

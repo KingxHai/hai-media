@@ -426,7 +426,7 @@ private fun NavGraph(
                     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as nl.haidonovan.haimedia.HaiMediaApp
                     val repo = remember { nl.haidonovan.haimedia.data.AdminRepository(app.jellyfin) }
                     val myDevice by androidx.compose.runtime.produceState("") { value = app.session.deviceId() }
-                    nl.haidonovan.haimedia.ui.admin.AdminScreen(repo, onBack = { nav.back() }, openItem = { nav.open(it) }, myId = session.userId, myDevice = myDevice)
+                    nl.haidonovan.haimedia.ui.admin.AdminScreen(repo, app.freed, onBack = { nav.back() }, openItem = { nav.open(it) }, myId = session.userId, myDevice = myDevice)
                 }
                 layer(Routes.MY_REQUESTS) { nl.haidonovan.haimedia.ui.seerr.MyRequestsScreen(nav, session.userName) }
                 layer(Routes.NEXT_UP, listOf(navArgument("lib") { type = NavType.StringType; defaultValue = "" })) { e ->

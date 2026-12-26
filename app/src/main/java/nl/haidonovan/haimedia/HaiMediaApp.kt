@@ -15,6 +15,9 @@ class HaiMediaApp : Application() {
     lateinit var seerr: SeerrRepository
         private set
 
+    /** Hoeveel ruimte het opruimen opleverde (Beheer → Bibliotheek). */
+    val freed by lazy { nl.haidonovan.haimedia.data.FreedLog(this) }
+
     override fun onCreate() {
         super.onCreate()
         nl.haidonovan.haimedia.i18n.I18n.init(this)
