@@ -92,11 +92,12 @@
       <div class="hm-admin-summary"></div><div class="hm-mine-tabs"></div><div class="hm-admin-who"></div><div class="hm-reqcard-list"></div></section>`);
     page.appendChild(sec);
     const list = sec.querySelector('.hm-reqcard-list');
-    let reqs = [], details = new Map(), cur = S.ADMIN_TABS.includes(tab) ? tab : 'all', person = who || '';
+    let reqs = [], details = new Map(), progress = new Map(), cur = S.ADMIN_TABS.includes(tab) ? tab : 'all', person = who || '';
     const today = S.todayIso();
     const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(HaiMedia.lang === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
     const info = (r) => details.get(`${r.type}/${r.tmdbId}`);
-    const bucket = (r) => { const d = info(r); return S.requestBucket(r, d && (d.date || null), today); };
+    const prog = (r) => progress.get(r.id) || S.requestProgress(r, info(r), today);
+    const bucket = (r) => prog(r).bucket;
     const setParam = (k, v) => {
       let hsh = location.hash.replace(new RegExp(`([?&])${k}=[^&]*`), '$1').replace(/[?&]+$/, '').replace('?&', '?');
       if (v) hsh += (hsh.includes('?') ? '&' : '?') + `${k}=${encodeURIComponent(v)}`;
@@ -145,12 +146,11 @@
       const shown = reqs.filter((r) => byPerson(r) && S.inAdminTab(cur, bucket(r)));
       if (!shown.length) { list.appendChild(h(`<p class="hm-empty">${esc(reqs.length ? t('Niets in deze categorie.', 'Nothing in this category.') : t('Nog geen aanvragen.', 'No requests yet.'))}</p>`)); return; }
       for (const r of shown) {
-        const di = info(r), b = bucket(r);
+        const di = info(r), p = prog(r), b = p.bucket;
         const title = di ? di.result.title : `${r.type === 'tv' ? t('Serie', 'Show') : t('Film', 'Movie')} ${r.tmdbId}`;
         const what = [di && di.result.year, r.type === 'tv' ? (r.seasons.length ? t(`Seizoen ${r.seasons.join(', ')}`, `Season ${r.seasons.join(', ')}`) : t('Serie', 'Show')) : t('Film', 'Movie'), r.is4k && '4K'].filter(Boolean).join(' · ');
         const whoLine = [r.requestedBy && t(`door ${r.requestedBy}`, `by ${r.requestedBy}`), r.createdAt && fmtDate(r.createdAt),
           r.modifiedBy && (r.status === S.ReqStatus.APPROVED || r.status === S.ReqStatus.DECLINED) && t(`${r.status === S.ReqStatus.DECLINED ? 'afgewezen' : 'goedgekeurd'} door ${r.modifiedBy}`, `${r.status === S.ReqStatus.DECLINED ? 'declined' : 'approved'} by ${r.modifiedBy}`)].filter(Boolean).join(' · ');
-        const dlx = r.downloads[0];
         const btns = b === 'pending'
           ? `<button type="button" class="hm-btn hm-btn--sm hm-btn--primary" data-act="approve"><span class="material-icons" aria-hidden="true">check</span>${esc(t('Goedkeuren', 'Approve'))}</button>
              <button type="button" class="hm-btn hm-btn--sm" data-act="decline"><span class="material-icons" aria-hidden="true">close</span>${esc(t('Afwijzen', 'Decline'))}</button>`
@@ -159,8 +159,8 @@
           <button type="button" class="hm-reqcard__open" aria-label="${esc(title)}">
             <span class="hm-reqcard__img">${di && S.poster(di.result.posterPath, 'w154') ? `<img alt="" loading="lazy" src="${esc(S.poster(di.result.posterPath, 'w154'))}">` : ''}</span>
             <span class="hm-reqcard__body"><span class="hm-reqcard__title">${esc(title)}</span><span class="hm-reqcard__sub">${esc(what)}</span><span class="hm-reqcard__sub">${esc(whoLine)}</span>
-              ${dlx ? `<span class="hm-dl__bar"><span style="width:${Math.round(dlx.progress * 100)}%"></span></span><span class="hm-reqcard__sub">${Math.round(dlx.progress * 100)}%${dlx.timeLeft ? ' · ' + esc(t(`nog ${dlx.timeLeft}`, `${dlx.timeLeft} left`)) : ''}</span>` : ''}</span></button>
-          <span class="hm-reqcard__side"><span class="hm-pill hm-pill--${b}">${esc(S.bucketLabel(b))}</span>${btns ? `<span class="hm-reqcard__actions">${btns}</span>` : ''}</span></div>`);
+              ${p.hint ? `<span class="hm-reqcard__hint">${esc(p.hint)}</span>` : ''}${p.fraction != null ? `<span class="hm-dl__bar"><span style="width:${Math.round(p.fraction * 100)}%"></span></span>` : ''}</span></button>
+          <span class="hm-reqcard__side"><span class="hm-pill hm-pill--${b}">${esc(p.label)}</span>${btns ? `<span class="hm-reqcard__actions">${btns}</span>` : ''}</span></div>`);
         card.querySelector('.hm-reqcard__open').addEventListener('click', () => { if (di) ui.openTitle(di.result); });
         card.querySelectorAll('[data-act]').forEach((btn) => btn.addEventListener('click', () => act(r, btn.dataset.act, btn)));
         list.appendChild(card);
@@ -170,9 +170,7 @@
       if (first) { list.innerHTML = ''; list.appendChild(ui.spinner()); }
       return S.data.requests(200).then((r) => {
         reqs = r;
-        const need = reqs.filter((x) => !details.has(`${x.type}/${x.tmdbId}`));
-        const lim = S.gate(4);
-        return Promise.all(need.map((x) => lim(() => S.data.details(x.type, x.tmdbId).then((d) => details.set(`${x.type}/${x.tmdbId}`, d)).catch(() => {}))));
+        return S.loadProgress(reqs, details, progress);
       }).then(drawList).catch((e) => { list.innerHTML = ''; list.appendChild(ui.message(ui.errorText(e), 'cloud_off')); });
     }
     sec.querySelector('.hm-iconbtn').addEventListener('click', () => load(false));
@@ -218,7 +216,7 @@
   // =================================================================================================================
   // My requests: downloads in progress + every request with its status (refreshes itself while open)
   // --- "Staat klaar": melding bij je volgende bezoek + stip op het tabblad Aanvragen -------------------------------
-  // Per Jellyfin user in localStorage: hm-req-seen:<uid> = announced "id:status" (absent = first visit: just remember),
+  // Per Jellyfin user in localStorage: hm-req-seen2:<uid> = announced "id:status" (absent = first visit: just remember),
   // hm-req-new:<uid> = announced but My requests not opened since (the dot). Checked on load, every 10 min and when the
   // tab becomes visible again. Only the user's own requests (admins get everyone's from Seerr: filtered by auth/me).
   const store = {
@@ -241,14 +239,18 @@
     Promise.all([S.data.requests(50), S.data.me().catch(() => null)]).then(([reqs, me]) => {
       if (uid() !== id) return;
       const mine = me && me.id != null ? reqs.filter((r) => r.requestedById == null || r.requestedById === Number(me.id)) : reqs;
-      const seenList = store.get('hm-req-seen:' + id);
-      const fresh = S.newlyAvailable(new Set(seenList || []), mine);
-      store.set('hm-req-seen:' + id, (seenList || []).concat(fresh.map(S.availKey)).slice(-500));
-      if (!seenList || !fresh.length) return;   // first visit: only remember what's already there
-      store.set('hm-req-new:' + id, (store.get('hm-req-new:' + id) || []).concat(fresh.map((r) => r.id)));
-      markDot();
-      showAvailable(fresh);
+      // "seen2": since statuses are about the asked seasons only; starting over quietly, so nothing old gets announced
+      const seenList = store.get('hm-req-seen2:' + id), seen = new Set(seenList || []);
+      return S.narrowRequests(mine, seen).then((l) => announce(id, seenList, S.newlyAvailable(seen, l)));
     }).catch(() => { /* Seerr unreachable: try again later */ }).then(() => { availBusy = false; });
+  }
+  function announce(id, seenList, fresh) {
+    if (uid() !== id) return;
+    store.set('hm-req-seen2:' + id, (seenList || []).concat(fresh.map(S.availKey)).slice(-500));
+    if (!seenList || !fresh.length) return;   // first visit: only remember what's already there
+    store.set('hm-req-new:' + id, (store.get('hm-req-new:' + id) || []).concat(fresh.map((r) => r.id)));
+    markDot();
+    showAvailable(fresh);
   }
   function markDot() {
     const id = uid(); if (!id) return;
@@ -294,12 +296,13 @@
       <div class="hm-mine-tabs"></div><div class="hm-reqcard-list"></div></section>`);
     page.appendChild(dl); page.appendChild(reqSec);
     const dlList = dl.querySelector('.hm-dl-list'), list = reqSec.querySelector('.hm-reqcard-list');
-    let reqs = [], details = new Map(), cur = S.REQUEST_TABS.includes(tab) ? tab : 'all';
+    let reqs = [], details = new Map(), progress = new Map(), cur = S.REQUEST_TABS.includes(tab) ? tab : 'all';
     const today = S.todayIso();
 
     const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(HaiMedia.lang === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
     const info = (r) => details.get(`${r.type}/${r.tmdbId}`);
-    const bucket = (r) => { const d = info(r); return S.requestBucket(r, d && (d.date || null), today); };
+    const prog = (r) => progress.get(r.id) || S.requestProgress(r, info(r), today);
+    const bucket = (r) => prog(r).bucket;
 
     function drawTabs() {
       const box = reqSec.querySelector('.hm-mine-tabs'); box.innerHTML = '';
@@ -331,18 +334,17 @@
       const shown = reqs.filter((r) => S.inTab(cur, bucket(r)));
       if (!shown.length) { list.appendChild(h(`<p class="hm-empty">${esc(reqs.length ? t('Niets in deze categorie.', 'Nothing in this category.') : t('Je hebt nog niets aangevraagd.', "You haven't requested anything yet."))}</p>`)); return; }
       for (const r of shown) {
-        const di = info(r), b = bucket(r);
+        const di = info(r), p = prog(r), b = p.bucket;
         const title = di ? di.result.title : `${r.type === 'tv' ? t('Serie', 'Show') : t('Film', 'Movie')} ${r.tmdbId}`;
         const sub = [di && di.result.year, r.type === 'tv' ? (r.seasons.length ? t(`Seizoen ${r.seasons.join(', ')}`, `Season ${r.seasons.join(', ')}`) : t('Serie', 'Show')) : t('Film', 'Movie'),
           r.createdAt && t(`aangevraagd ${fmtDate(r.createdAt)}`, `requested ${fmtDate(r.createdAt)}`), r.requestedBy && t(`door ${r.requestedBy}`, `by ${r.requestedBy}`)].filter(Boolean).join(' · ');
-        const dlx = r.downloads[0];
-        const canReport = r.mediaId > 0 && (b === 'available' || b === 'partial');
+        const canReport = r.mediaId > 0 && (b === 'available' || b === 'partial' || b === 'uptodate');
         const card = h(`<div class="hm-reqcard hm-reqcard--admin">
           <button type="button" class="hm-reqcard__open" aria-label="${esc(title)}">
           <span class="hm-reqcard__img">${di && S.poster(di.result.posterPath, 'w154') ? `<img alt="" loading="lazy" src="${esc(S.poster(di.result.posterPath, 'w154'))}">` : ''}</span>
           <span class="hm-reqcard__body"><span class="hm-reqcard__title">${esc(title)}</span><span class="hm-reqcard__sub">${esc(sub)}</span>
-            ${dlx ? `<span class="hm-dl__bar"><span style="width:${Math.round(dlx.progress * 100)}%"></span></span>` : ''}</span></button>
-          <span class="hm-reqcard__side"><span class="hm-pill hm-pill--${b}">${esc(S.bucketLabel(b))}</span>
+            ${p.hint ? `<span class="hm-reqcard__hint">${esc(p.hint)}</span>` : ''}${p.fraction != null ? `<span class="hm-dl__bar"><span style="width:${Math.round(p.fraction * 100)}%"></span></span>` : ''}</span></button>
+          <span class="hm-reqcard__side"><span class="hm-pill hm-pill--${b}">${esc(p.label)}</span>
             ${canReport ? `<span class="hm-reqcard__actions"><button type="button" class="hm-btn hm-btn--sm hm-issue-btn" data-x="issue"><span class="material-icons" aria-hidden="true">report_problem</span>${esc(t('Probleem melden', 'Report an issue'))}</button></span>` : ''}</span></div>`);
         card.querySelector('.hm-reqcard__open').addEventListener('click', () => { if (di) ui.openTitle(di.result); }); // openTitle opens Jellyfin when the title is available
         const ib = card.querySelector('[data-x=issue]');
@@ -355,9 +357,7 @@
       // Seerr answers admins with everyone's requests: "My requests" keeps an admin's own (all of them: "All requests")
       return Promise.all([S.data.requests(), isAdmin().then((a) => (a ? S.data.me().catch(() => null) : null))]).then(([r, me]) => {
         reqs = me && me.id ? r.filter((x) => x.requestedById === Number(me.id)) : r;
-        const need = reqs.filter((x) => !details.has(`${x.type}/${x.tmdbId}`));
-        const lim = S.gate(4);
-        return Promise.all(need.map((x) => lim(() => S.data.details(x.type, x.tmdbId).then((d) => details.set(`${x.type}/${x.tmdbId}`, d)).catch(() => {}))));
+        return S.loadProgress(reqs, details, progress);
       }).then(() => { drawDownloads(); drawList(); })
         .catch((e) => { list.innerHTML = ''; dlList.innerHTML = ''; list.appendChild(ui.message(ui.errorText(e), 'cloud_off')); });
     }

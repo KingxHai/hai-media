@@ -56,6 +56,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.haidonovan.haimedia.data.Seerr
+import nl.haidonovan.haimedia.data.RequestProgress
+import nl.haidonovan.haimedia.data.RequestState
+import nl.haidonovan.haimedia.data.RequestStatus
 import nl.haidonovan.haimedia.data.SeerrDetails
 import nl.haidonovan.haimedia.data.SeerrMediaType
 import nl.haidonovan.haimedia.data.SeerrRepository
@@ -133,15 +136,17 @@ fun SeerrSettingsSection(userName: String, onMyRequests: () -> Unit) {
 
 // --- Mijn aanvragen ------------------------------------------------------------------------
 
+data class MyRequest(val request: SeerrRequest, val details: SeerrDetails?, val progress: RequestProgress)
+
 data class MyRequestsState(
     val loading: Boolean = true,
     val linked: Boolean = true,
     val user: SeerrUser? = null,
-    val items: List<Pair<SeerrRequest, SeerrDetails?>> = emptyList(),
+    val items: List<MyRequest> = emptyList(),
     val error: String? = null,
 )
 
-class MyRequestsViewModel(private val seerr: SeerrRepository) : ViewModel() {
+class MyRequestsViewModel(private val seerr: SeerrRepository, private val jellyfin: nl.haidonovan.haimedia.data.JellyfinRepository) : ViewModel() {
     val state = MutableStateFlow(MyRequestsState())
 
     init {
@@ -160,21 +165,33 @@ class MyRequestsViewModel(private val seerr: SeerrRepository) : ViewModel() {
             val reqs = seerr.myRequests(me.id)
             // Titels/posters per aanvraag (de lijst bevat alleen TMDB-id's); in groepjes om de server te sparen
             val details = reqs.chunked(6).flatMap { group ->
-                group.map { r -> async { runCatching { seerr.details(r.type, r.tmdbId) }.getOrNull() } }.awaitAll()
+                group.map { r -> async { runCatching { seerr.details(r.type, r.tmdbId) }.getOrNull().let { d -> MyRequest(r, d, progress(r, d)) } } }.awaitAll()
             }
-            me to reqs.zip(details)
+            me to details
         }.onSuccess { (me, items) -> state.value = MyRequestsState(loading = false, user = me, items = items) }
             .onFailure {
                 if (it is kotlinx.coroutines.CancellationException) throw it
                 state.value = state.value.copy(loading = false, error = seerrErrorText(it))
             }
     }
+
+    /** Voor een serie die nog niet compleet is ook uitzenddatums en wat er al in Jellyfin staat. */
+    private suspend fun progress(r: SeerrRequest, d: SeerrDetails?): RequestProgress {
+        val today = java.time.LocalDate.now()
+        val open = if (r.type == SeerrMediaType.TV && r.requestStatus != 1 && r.requestStatus != 3) RequestStatus.openSeasons(r, d) else emptyList()
+        if (d == null || open.isEmpty() || open.size > 12) return RequestStatus.of(r, d, today)
+        val dates = open.mapNotNull { n -> runCatching { n to seerr.airDates(r.tmdbId, n) }.getOrNull() }.toMap()
+        val id = Seerr.parseJellyfinId(r.jellyfinId)
+        val have = if (id == null) emptyMap() else runCatching { jellyfin.episodeCounts(id) }.getOrNull()
+        return RequestStatus.of(r, d, today, dates, have)
+    }
 }
 
 @Composable
 fun MyRequestsScreen(nav: Nav, userName: String) {
     val seerr = rememberSeerr()
-    val vm = viewModel { MyRequestsViewModel(seerr) }
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as nl.haidonovan.haimedia.HaiMediaApp
+    val vm = viewModel { MyRequestsViewModel(seerr, app.jellyfin) }
     val s by vm.state.collectAsState()
     val link by seerr.link.collectAsState(initial = null)
     var linkDialog by remember { mutableStateOf(false) }
@@ -194,7 +211,7 @@ fun MyRequestsScreen(nav: Nav, userName: String) {
                 contentPadding = PaddingValues(start = if (LocalIsTv.current) 48.dp else 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(s.items, key = { it.first.id }) { (r, d) -> RequestRow(r, d, onReport = { issueFor = r to d }) { d?.result?.let { nav.seerrTitle(it) } } }
+                items(s.items, key = { it.request.id }) { (r, d, p) -> RequestRow(r, d, p, onReport = { issueFor = r to d }) { d?.result?.let { nav.seerrTitle(it) } } }
             }
         }
     }
@@ -257,7 +274,7 @@ private fun IssueDialog(seerr: nl.haidonovan.haimedia.data.SeerrRepository, r: S
 }
 
 @Composable
-private fun RequestRow(r: SeerrRequest, d: SeerrDetails?, onReport: () -> Unit, onClick: () -> Unit) {
+private fun RequestRow(r: SeerrRequest, d: SeerrDetails?, p: RequestProgress, onReport: () -> Unit, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(20.dp)
     Surface(onClick = onClick, shape = shape, color = HaiColors.Diep, interactionSource = interaction,
@@ -274,12 +291,12 @@ private fun RequestRow(r: SeerrRequest, d: SeerrDetails?, onReport: () -> Unit, 
                     r.createdAt?.take(10)?.let { formatDate(it) },
                 ).joinToString(" · ")
                 TitleMeta(d?.result?.title ?: "TMDB ${r.tmdbId}", meta)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RequestStatusBadge(r)
-                    if (r.canReportIssue) androidx.compose.material3.TextButton(onClick = onReport, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                        androidx.compose.material3.Icon(Icons.Filled.ReportProblem, null, Modifier.size(16.dp), tint = androidx.compose.ui.graphics.Color(0xFFF5B94A))
-                        Text(tr(" Probleem melden", " Report an issue"), style = MaterialTheme.typography.labelMedium, color = HaiColors.Schuim)
-                    }
+                RequestStatusBadge(p)
+                p.fraction?.let { androidx.compose.material3.LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth(), color = HaiColors.Biolicht, trackColor = HaiColors.Diep2) }
+                p.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = HaiColors.Nevel) }
+                if (r.copy(mediaStatus = RequestStatus.asked(r, d)).canReportIssue) androidx.compose.material3.TextButton(onClick = onReport, contentPadding = PaddingValues(0.dp)) {
+                    androidx.compose.material3.Icon(Icons.Filled.ReportProblem, null, Modifier.size(16.dp), tint = androidx.compose.ui.graphics.Color(0xFFF5B94A))
+                    Text(tr(" Probleem melden", " Report an issue"), style = MaterialTheme.typography.labelMedium, color = HaiColors.Schuim)
                 }
             }
         }
@@ -287,14 +304,13 @@ private fun RequestRow(r: SeerrRequest, d: SeerrDetails?, onReport: () -> Unit, 
 }
 
 @Composable
-private fun RequestStatusBadge(r: SeerrRequest) {
-    val label = Seerr.requestStatusLabel(r)
-    val color = when {
-        r.requestStatus == 3 || r.requestStatus == 4 -> HaiColors.Koraal
-        r.mediaStatus == SeerrStatus.AVAILABLE || r.mediaStatus == SeerrStatus.PARTIAL -> HaiColors.Biolicht
+private fun RequestStatusBadge(p: RequestProgress) {
+    val color = when (p.state) {
+        RequestState.READY, RequestState.UP_TO_DATE, RequestState.PARTLY -> HaiColors.Biolicht
+        RequestState.DECLINED, RequestState.FAILED, RequestState.NOT_FOUND, RequestState.REMOVED -> HaiColors.Koraal
         else -> HaiColors.Getij
     }
-    Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = HaiColors.Abyss,
+    Text(p.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = HaiColors.Abyss,
         modifier = Modifier.background(color, androidx.compose.foundation.shape.CircleShape).padding(horizontal = 8.dp, vertical = 3.dp))
 }
 

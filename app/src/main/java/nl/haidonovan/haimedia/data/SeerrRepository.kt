@@ -266,6 +266,10 @@ class SeerrRepository(context: Context) {
     suspend fun myRequests(userId: Int, take: Int = 30): List<SeerrRequest> =
         Seerr.parseRequests(authed("GET", "/api/v1/request?take=$take&skip=0&filter=all&sort=added&requestedBy=$userId"))
 
+    /** Uitzenddatums van de afleveringen van een seizoen (null = nog onbekend). */
+    suspend fun airDates(tmdbId: Int, season: Int): List<java.time.LocalDate?> =
+        RequestStatus.parseAirDates(cachedGet("/api/v1/tv/$tmdbId/season/$season?language=$lang", ttlMs = 60 * MIN))
+
     // --- Ontdekken (rijen, tegels, titelpagina) ------------------------------------------------
 
     private val lang get() = nl.haidonovan.haimedia.i18n.I18n.code

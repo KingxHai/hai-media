@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import nl.haidonovan.haimedia.HaiMediaApp
 import nl.haidonovan.haimedia.MainActivity
+import nl.haidonovan.haimedia.data.SeerrMediaType
 import nl.haidonovan.haimedia.data.SeerrRequest
 import nl.haidonovan.haimedia.data.SeerrStatus
 import nl.haidonovan.haimedia.i18n.tr
@@ -57,7 +58,7 @@ object RequestWatch {
     private const val CHANNEL = "requests"
     private const val TAG = "HaiMedia"
     private val ENABLED = booleanPreferencesKey("enabled")
-    private val BASELINE = booleanPreferencesKey("baseline_done")
+    private val BASELINE = booleanPreferencesKey("baseline_asked")   // andere naam sinds de status per gevraagd seizoen: één keer opnieuw onthouden i.p.v. alles melden
     /** "aanvraag-id:mediastatus" van wat al gemeld (of bij de eerste keer al beschikbaar) was. */
     private val SEEN = stringSetPreferencesKey("seen")
 
@@ -95,6 +96,9 @@ object RequestWatch {
      * Een melding bij de eerste keer (deels) beschikbaar en nog één keer als een deels beschikbare serie helemaal
      * beschikbaar wordt.
      */
+    /** Zelfde aanvraag, maar met de status van alleen de gevraagde seizoenen (Jellyseerr kent die alleen voor de hele serie). */
+    fun narrowed(r: SeerrRequest, d: nl.haidonovan.haimedia.data.SeerrDetails?) = r.copy(mediaStatus = nl.haidonovan.haimedia.data.RequestStatus.asked(r, d))
+
     fun toNotify(seen: Set<String>, requests: List<SeerrRequest>): List<SeerrRequest> = requests.filter { r ->
         (r.mediaStatus == SeerrStatus.AVAILABLE || r.mediaStatus == SeerrStatus.PARTIAL) && key(r) !in seen &&
             // al als "beschikbaar" gemeld → een latere "deels" (bv. nieuw seizoen in aantocht) niet opnieuw
@@ -110,10 +114,15 @@ object RequestWatch {
         val seerr = app.seerr
         if (!seerr.link.first().linked) return
         val me = runCatching { seerr.me() }.getOrElse { Log.w(TAG, "Aanvragen: Jellyseerr niet bereikbaar", it); return }
-        val requests = runCatching { seerr.myRequests(me.id, take = 50) }.getOrElse { Log.w(TAG, "Aanvragen ophalen mislukt", it); return }
+        val all = runCatching { seerr.myRequests(me.id, take = 50) }.getOrElse { Log.w(TAG, "Aanvragen ophalen mislukt", it); return }
         val store = ctx.requestWatchStore
         val prefs = store.data.first()
         val seen = prefs[SEEN].orEmpty()
+        // Bij series eerst kijken wat er precies gevraagd is; details ophalen alleen als er iets te melden kan zijn
+        val requests = all.mapNotNull { r ->
+            if (r.type == SeerrMediaType.MOVIE || "${r.id}:${SeerrStatus.AVAILABLE.code}" in seen || (r.mediaStatus != SeerrStatus.AVAILABLE && r.mediaStatus != SeerrStatus.PARTIAL)) r
+            else runCatching { seerr.details(r.type, r.tmdbId) }.getOrNull()?.let { narrowed(r, it) }   // lukt het niet: volgende keer
+        }
         val fresh = toNotify(seen, requests)
         if (prefs[BASELINE] != true) {
             // Eerste keer: alleen onthouden

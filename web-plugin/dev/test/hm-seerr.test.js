@@ -220,10 +220,11 @@ test('my requests: parsing, buckets, downloads', () => {
   assert.deepEqual(r[1].seasons, [1, 2]);
   assert.equal(r[1].downloads[0].progress, 0.75);
   assert.equal(r[1].downloads[0].episode, 'S2 E1');
-  assert.equal(S.requestBucket(r[0], null, '2026-11-25'), 'pending');
-  assert.equal(S.requestBucket(r[1], '2008-01-20', '2026-11-25'), 'processing');
-  assert.equal(S.requestBucket(r[2], null, '2026-11-25'), 'available');
-  assert.equal(S.requestBucket(r[3], '2027-03-01', '2026-11-25'), 'coming');
+  const b = (q, d) => S.requestProgress(q, d, '2026-11-25').bucket;
+  assert.equal(b(r[0]), 'pending');
+  assert.equal(b(r[1]), 'downloading');
+  assert.equal(b(r[2]), 'available');
+  assert.equal(b(r[3], { date: '2027-03-01' }), 'coming');
   assert.ok(S.inTab('processing', 'partial'));
   assert.ok(!S.inTab('available', 'pending'));
   assert.equal(S.activeDownloads(r).length, 1);
@@ -244,4 +245,42 @@ test('newlyAvailable: available/partial once, partial→available again, availab
   assert.deepEqual(S.newlyAvailable(new Set(['3:' + P]), [r(3, A)]).map((x) => x.id), [3]);
   assert.deepEqual(S.newlyAvailable(new Set(['5:' + A]), [r(5, P)]), []);
   assert.equal(S.availKey(r(7, A)), '7:' + A);
+});
+
+// Same cases as the app's RequestStatusTest
+test('requestProgress: what was asked for, not the whole show', () => {
+  const today = '2026-12-28';
+  const r = (type, status, media, seasons = [], created = '2026-12-28', dl = []) => S.parseRequests({ results: [{ id: 1, type, status, createdAt: created + 'T10:00:00.000Z', updatedAt: created + 'T10:00:00.000Z',
+    seasons: seasons.map((n) => ({ seasonNumber: n })), media: { id: 3, tmdbId: 9, status: media, downloadStatus: dl } }] })[0];
+  const tv = (map) => S.parseDetails({ id: 9, name: 'X', seasons: Object.keys(map).map((n) => ({ seasonNumber: Number(n), episodeCount: 10 })),
+    mediaInfo: { status: 4, seasons: Object.keys(map).map((n) => ({ seasonNumber: Number(n), status: map[n] })) } }, 'tv', 'NL');
+  const film = (date, rel = []) => S.parseDetails({ id: 9, title: 'X', releaseDate: date, releases: { results: [{ iso_3166_1: 'US', release_dates: rel }] } }, 'movie', 'NL');
+  const of = (q, d, dates, have) => S.requestProgress(q, d, today, dates, have);
+  assert.equal(of(r('tv', 5, 4, [2]), tv({ 1: 1, 2: 5, 3: 1 })).bucket, 'available');
+  assert.equal(S.askedStatus(r('tv', 2, 4, [2]), tv({ 1: 5, 2: 3 })), S.Status.PROCESSING);
+  assert.equal(of(r('tv', 4, 4, [1]), tv({ 1: 5 })).bucket, 'available');
+  assert.equal(of(r('tv', 5, 4, [1]), tv({ 1: 7 })).bucket, 'removed');
+  assert.match(of(r('tv', 5, 4, [1, 2]), tv({ 1: 5, 2: 7 })).hint, /2$/);
+  assert.equal(of(r('tv', 2, 4, [1, 2]), tv({ 1: 5 })).bucket, 'available');
+  const dates = { 1: ['2026-12-20', '2026-12-27', '2027-01-03', null] }, q = r('tv', 2, 4, [1], '2026-12-01');
+  const up = of(q, tv({ 1: 4 }), dates, { 1: 2 });
+  assert.equal(up.bucket, 'uptodate'); assert.match(up.label, /2 (van|of) 4/); assert.match(up.hint, /2027/);
+  assert.equal(of(q, tv({ 1: 4 }), dates, { 1: 1 }).bucket, 'partial');
+  const q2 = r('tv', 2, 3, [2], '2026-10-01'), d2 = tv({ 1: 5, 2: 3 });
+  assert.match(of(q2, d2, { 2: ['2027-02-21'] }, {}).hint, /21 (februari|February) 2027/);
+  assert.equal(of(q2, d2, { 2: [null] }, {}).bucket, 'coming');
+  assert.equal(of(q2, d2, { 2: ['2026-10-20'] }, {}).bucket, 'notfound');
+  assert.equal(of(r('tv', 2, 4, [1, 2], '2026-10-01'), d2, { 2: [null] }, { 1: 10 }).bucket, 'uptodate');
+  assert.equal(of(r('movie', 2, 3), film('2020-01-01')).bucket, 'processing');
+  assert.equal(of(r('movie', 2, 3, [], '2026-12-20'), film('2020-01-01')).bucket, 'notfound');
+  assert.equal(of(r('movie', 2, 3), film('2027-03-01')).bucket, 'coming');
+  assert.equal(of(r('movie', 2, 3, [], '2026-12-01'), film('2026-12-01', [{ type: 3, release_date: '2026-12-01T00:00:00.000Z' }])).bucket, 'cinema');
+  assert.match(of(r('movie', 2, 3), film('2026-12-01', [{ type: 4, release_date: '2026-12-29T00:00:00.000Z' }])).hint, /morgen|tomorrow/);
+  assert.equal(of(r('movie', 2, 3, [], '2026-10-01'), film('2026-09-01', [{ type: 4, release_date: '2026-12-27T00:00:00.000Z' }])).bucket, 'processing');
+  const dl = of(r('movie', 2, 3, [], today, [{ size: 1000, sizeLeft: 550, timeLeft: '00:20:10' }]), film('2020-01-01'));
+  assert.equal(dl.bucket, 'downloading'); assert.match(dl.label, /45%/); assert.match(dl.hint, /20 min/);
+  assert.equal(of(r('tv', 2, 3, [1], today, [{ size: 10, sizeLeft: 5, episode: { seasonNumber: 2, episodeNumber: 1 } }]), tv({ 1: 3, 2: 3 })).bucket, 'processing');
+  assert.equal(of(r('movie', 1, 2), null).bucket, 'pending');
+  assert.equal(of(r('movie', 3, 1), null).bucket, 'declined');
+  assert.deepEqual(S.countEpisodes({ Items: [{ ParentIndexNumber: 1, IndexNumber: 1, IndexNumberEnd: 2 }, { ParentIndexNumber: 1, IndexNumber: 3 }, { ParentIndexNumber: 0 }] }), { 1: 3 });
 });

@@ -101,6 +101,10 @@ data class SeerrDetails(
     val collectionName: String? = null,
     /** Serie: zenders (naam). */
     val networks: List<String> = emptyList(),
+    /** Serie: status per seizoen zoals Jellyseerr hem kent, zonder de lopende aanvragen erbij ([seasons] mengt die wel). */
+    val mediaSeasons: Map<Int, SeerrStatus> = emptyMap(),
+    /** Film: vanaf wanneer thuis te zien ([RequestStatus.homeDate]). */
+    val homeDate: String? = null,
 )
 
 data class SeerrUser(val id: Int, val displayName: String, val permissions: Long, val requestCount: Int)
@@ -119,6 +123,8 @@ data class SeerrRequest(
     val mediaId: Int = 0,
     /** Jellyfin item id once it's in the library (media.jellyfinMediaId), else null. */
     val jellyfinId: String? = null,
+    val updatedAt: String? = null,
+    val downloads: List<SeerrDownload> = emptyList(),
 ) {
     /** A problem can be reported for what is (partly) available. */
     val canReportIssue: Boolean get() = mediaId > 0 && (mediaStatus == SeerrStatus.AVAILABLE || mediaStatus == SeerrStatus.PARTIAL)
@@ -335,10 +341,12 @@ object Seerr {
         )
         if (type == SeerrMediaType.MOVIE) {
             val col = o.optJSONObject("collection")
-            return base.copy(runtimeMin = o.optInt("runtime", 0).takeIf { it > 0 }, date = o.str("releaseDate"),
+            return base.copy(runtimeMin = o.optInt("runtime", 0).takeIf { it > 0 }, date = o.str("releaseDate"), homeDate = RequestStatus.homeDate(o),
                 collectionId = col?.optInt("id", -1)?.takeIf { it > 0 }, collectionName = col?.str("name"))
         }
-        return base.copy(seasons = parseSeasons(o), date = o.str("firstAirDate"), lastAirDate = o.str("lastAirDate"),
+        val ms = o.optJSONObject("mediaInfo")?.optJSONArray("seasons")
+        return base.copy(mediaSeasons = (0 until (ms?.length() ?: 0)).mapNotNull { ms!!.optJSONObject(it) }.associate { it.optInt("seasonNumber") to SeerrStatus.of(it.optInt("status")) },
+            seasons = parseSeasons(o), date = o.str("firstAirDate"), lastAirDate = o.str("lastAirDate"),
             runtimeMin = o.optJSONArray("episodeRunTime")?.optInt(0, 0)?.takeIf { it > 0 },
             networks = o.optJSONArray("networks")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.str("name") } }.orEmpty())
     }
@@ -391,7 +399,7 @@ object Seerr {
             val tmdb = media.optInt("tmdbId", -1).takeIf { it > 0 } ?: return@mapNotNull null
             val seasons = r.optJSONArray("seasons")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optInt("seasonNumber") } }.orEmpty()
             SeerrRequest(r.optInt("id"), type, tmdb, r.optInt("status"), SeerrStatus.of(media.optInt("status")), seasons.sorted(), r.str("createdAt"), media.optInt("id", 0),
-                media.str("jellyfinMediaId")?.takeIf { it.isNotBlank() })
+                media.str("jellyfinMediaId")?.takeIf { it.isNotBlank() }, r.str("updatedAt"), RequestStatus.parseDownloads(media))
         }
     }
 
@@ -421,16 +429,4 @@ object Seerr {
     /** `message` uit een Seerr-foutantwoord, als dat er is. */
     fun errorMessage(body: String?): String? =
         runCatching { JSONObject(body ?: "").optString("message", "").takeIf { it.isNotBlank() } }.getOrNull()
-
-    /** Tekst bij een aanvraagstatus (Mijn aanvragen). */
-    fun requestStatusLabel(r: SeerrRequest): String = when {
-        r.requestStatus == 3 -> tr("Afgewezen", "Declined")
-        r.requestStatus == 4 -> tr("Mislukt", "Failed")
-        r.mediaStatus == SeerrStatus.AVAILABLE -> tr("Beschikbaar", "Available")
-        r.mediaStatus == SeerrStatus.PARTIAL -> tr("Deels beschikbaar", "Partly available")
-        r.requestStatus == 1 -> tr("Wacht op goedkeuring", "Awaiting approval")
-        r.mediaStatus == SeerrStatus.PROCESSING || r.requestStatus == 2 -> tr("Wordt verwerkt", "Processing")
-        r.requestStatus == 5 -> tr("Klaar", "Done")
-        else -> tr("Aangevraagd", "Requested")
-    }
 }

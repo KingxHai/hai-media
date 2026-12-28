@@ -149,7 +149,7 @@
     var imgs = root.querySelectorAll('.hm-feat__img'), body = root.querySelector('.hm-feat__body'), nav = root.querySelector('.hm-feat__nav');
     var cur = -1, front = 0, timer = 0, paused = false, startedAt = 0, remaining = ROTATE_MS;
     var videoBox = root.querySelector('.hm-feat__video'), muteBtn = root.querySelector('.hm-feat__mute');
-    var trailerTimer = 0, frame = null, muted = true, playingTrailer = false;
+    var trailerTimer = 0, frame = null, muted = true, playingTrailer = false, suspended = false;
 
     function yt(func, args) {
       if (!frame) return;
@@ -173,7 +173,9 @@
       setMuted(true);
       videoBox.classList.remove('hm-feat__video--on'); muteBtn.hidden = true;
       var f = frame; frame = null;
-      if (f) setTimeout(function () { f.remove(); }, 700);
+      if (!f) return;
+      // fade out on the home page, but gone at once when something else plays: a TV has one video decoder
+      if (suspended) { f.src = 'about:blank'; f.remove(); } else setTimeout(function () { f.remove(); }, 700);
     }
     function sizeFrame() {
       if (!frame) return;
@@ -184,8 +186,13 @@
       frame.style.width = fw + 'px'; frame.style.height = fh + 'px';
       frame.style.left = (w - fw) / 2 + 'px'; frame.style.top = (h - fh) / 2 + 'px';
     }
+    function scheduleTrailer(i) {
+      clearTimeout(trailerTimer);
+      var tid = trailersAllowed() && (!HM.bundled || bridge) && trailerId(slides[i].it);
+      if (tid) trailerTimer = setTimeout(function () { startTrailer(tid, i); }, TRAILER_DELAY);
+    }
     function startTrailer(id, i) {
-      if (cur !== i || document.hidden) return;
+      if (cur !== i || document.hidden || suspended) return;
       frame = document.createElement('iframe');
       frame.className = 'hm-feat__frame'; frame.tabIndex = -1; frame.title = ''; frame.setAttribute('aria-hidden', 'true');
       frame.allow = 'autoplay; encrypted-media';
@@ -236,6 +243,8 @@
     function preload(i) { var s = slides[i % slides.length]; if (s) { var im = new Image(); im.src = backdropUrl(s.it); } }
 
     function show(i, user) {
+      if (user) wake();
+      if (suspended) return;
       i = (i + slides.length) % slides.length;
       if (i === cur) return;
       var s = slides[i], it = s.it;
@@ -275,8 +284,7 @@
       preload(i + 1);
       glowFor(it, function (col) { if (cur === i) root.style.setProperty('--hm-glow', col); });
       restart(user);
-      var tid = trailersAllowed() && (!HM.bundled || bridge) && trailerId(it);
-      if (tid) trailerTimer = setTimeout(function () { startTrailer(tid, i); }, TRAILER_DELAY);
+      scheduleTrailer(i);
     }
 
     // Full-screen trailer with sound (the background one pauses meanwhile)
@@ -309,7 +317,7 @@
       clearTimeout(timer); remaining = ms; startedAt = Date.now();
       root.style.setProperty('--hm-feat-ms', ms + 'ms');
       root.classList.remove('hm-feat--tick'); void root.offsetWidth; root.classList.add('hm-feat--tick');
-      if (!paused) timer = setTimeout(next, remaining);
+      if (!paused && !suspended) timer = setTimeout(next, remaining);
     }
     function next() { if (document.body.contains(root)) show(cur + 1); }
     function pause() {
@@ -317,7 +325,7 @@
       remaining = Math.max(800, remaining - (Date.now() - startedAt)); root.classList.add('hm-feat--paused');
     }
     function resume() {
-      if (!paused) return; paused = false; startedAt = Date.now(); root.classList.remove('hm-feat--paused');
+      if (!paused || suspended) return; paused = false; startedAt = Date.now(); root.classList.remove('hm-feat--paused');
       timer = setTimeout(next, remaining);
     }
 
@@ -339,8 +347,20 @@
       if (document.hidden) { pause(); yt('pauseVideo'); }
       else { if (playingTrailer) yt('playVideo'); if (!root.matches(':hover')) resume(); }
     });
-    root.__hmStop = function () { clearTimeout(timer); stopTrailer(); };
+    // the home page stays in the DOM under our own pages, and for a moment when the player opens, so the carousel
+    // must stop itself: no trailer and no rotation until the home page is shown again.
+    function suspend() {
+      if (suspended) return;
+      suspended = true; clearTimeout(timer); stopTrailer(); root.classList.remove('hm-feat--tick');
+    }
+    function wake() {
+      if (!suspended || !onHome()) return;
+      suspended = false; paused = root.contains(document.activeElement); root.classList.toggle('hm-feat--paused', paused);
+      restart(); scheduleTrailer(cur);
+    }
+    root.__hmStop = suspend; root.__hmWake = wake;
     show(0);
+    if (!onHome()) suspend();   // left the home page while the picks were loading
     return root;
   }
 
@@ -411,6 +431,19 @@
     return h ? h + ':' + p(m) + ':' + p(sec) : m + ':' + p(sec);
   }
 
+  // ---------- only while the home page is on screen ----------
+  function onHome() {
+    var m = (location.hash || '').match(/^#!?\/?([^?]*)(?:\?(.*))?$/), name = (m && m[1] || 'home').replace(/\.html$/, '').replace(/\/$/, '').toLowerCase();
+    return (name === 'home' || name === 'index') && !/(^|&)hm=/.test(m && m[2] || '');
+  }
+  function each(fn) { Array.prototype.forEach.call(document.querySelectorAll('.hm-feat'), function (o) { if (o[fn]) o[fn](); }); }
+  function stopAll() { each('__hmStop'); }
+  // (back from one of our own pages there is no viewshow: jellyfin-web never left its home view)
+  window.addEventListener('hashchange', function () { each(onHome() ? '__hmWake' : '__hmStop'); });
+  document.addEventListener('viewshow', function () { if (!onHome()) stopAll(); }, true);
+  // the player loads its video before it changes the address: media events don't bubble, but they can be captured
+  ['loadstart', 'play'].forEach(function (n) { document.addEventListener(n, function (e) { if (e.target && e.target.tagName === 'VIDEO') stopAll(); }, true); });
+
   // ---------- placement on the home page ----------
   function mount(view) {
     var tries = 0;
@@ -421,7 +454,7 @@
       var old = parent.querySelector(':scope > .hm-feat');
       // (per user: on a shared TV the next profile kept the previous one's Continue watching and picks)
       var fresh = cache && cache.user === uid() && Date.now() - cache.at < CACHE_MS;
-      if (old && fresh) return;
+      if (old && fresh) { if (old.__hmWake) old.__hmWake(); return; }
       if (parent.__hmHeroBusy) return;   // home 'viewshow' and the initial check can both fire
       parent.__hmHeroBusy = true;
       var who = uid();

@@ -191,10 +191,13 @@
       const col = o.collection;
       d.runtimeMin = Number(o.runtime) > 0 ? Number(o.runtime) : null;
       d.date = str(o, 'releaseDate');
+      d.homeDate = homeDate(o);
       d.collectionId = col && Number(col.id) > 0 ? Number(col.id) : null;
       d.collectionName = col ? str(col, 'name') : null;
     } else {
       d.seasons = parseSeasons(o);
+      d.mediaSeasons = {};
+      ((o.mediaInfo && o.mediaInfo.seasons) || []).forEach((x) => { d.mediaSeasons[Number(x.seasonNumber)] = Number(x.status) || 0; });
       d.date = str(o, 'firstAirDate');
       d.lastAirDate = str(o, 'lastAirDate');
       d.runtimeMin = Array.isArray(o.episodeRunTime) && Number(o.episodeRunTime[0]) > 0 ? Number(o.episodeRunTime[0]) : null;
@@ -577,6 +580,8 @@
       episode: ep,
       progress: size > 0 ? Math.max(0, Math.min(1, (size - left) / size)) : 0,
       timeLeft: str(d, 'timeLeft'),
+      season: d.episode && d.episode.seasonNumber != null ? Number(d.episode.seasonNumber) : null,
+      size, left,
       eta: str(d, 'estimatedCompletionTime'),
       status: str(d, 'status') || 'downloading',
     };
@@ -606,35 +611,131 @@
       };
     }).filter((r) => r.tmdbId > 0);
   }
+  // --- How is this request doing? (same rules as the app's RequestStatus) ---
+  // Jellyseerr reports the status of the whole title: a show you only asked season 2 of stays "partially available",
+  // and "processing" can mean anything. This works out the state of what was asked for.
+  const SEARCH_DAYS = 3, CINEMA_DAYS = 100;
+  const plusDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const isoDay = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : null);
+  /** First day a movie can be watched at home (digital 4, disc 5, tv 6), in any country: Radarr searches worldwide. */
+  function homeDate(o) {
+    const all = [];
+    ((o.releases && o.releases.results) || []).forEach((c) => (c.release_dates || []).forEach((x) => { if (x.type >= 4 && x.type <= 6 && isoDay(x.release_date)) all.push(isoDay(x.release_date)); }));
+    return all.sort()[0] || null;
+  }
+  /** Jellyfin episodes → { season: count }; a file with two episodes counts for two. */
+  function countEpisodes(o) {
+    const sets = {};
+    ((o && o.Items) || []).forEach((e) => {
+      if (e.ParentIndexNumber == null || e.IndexNumber == null) return;
+      const set = sets[e.ParentIndexNumber] = sets[e.ParentIndexNumber] || new Set();
+      for (let i = e.IndexNumber; i <= (e.IndexNumberEnd || e.IndexNumber); i++) set.add(i);
+    });
+    return Object.keys(sets).reduce((a, n) => { a[n] = sets[n].size; return a; }, {});
+  }
+  const parseAirDates = (o) => ((o && o.episodes) || []).map((e) => isoDay(e.airDate));
+  /** Asked seasons without specials; one TMDB doesn't know (any more) never comes, so it doesn't count. */
+  function askedSeasons(r, d) {
+    const real = new Set(((d && d.seasons) || []).map((x) => x.number));
+    const known = r.seasons.filter((n) => real.has(n));
+    return known.length ? known : r.seasons;
+  }
+  const seasonStatus = (d, n) => (d && d.mediaSeasons && d.mediaSeasons[n]) || 0;
+  const openAsked = (r, d) => askedSeasons(r, d).filter((n) => seasonStatus(d, n) !== Status.AVAILABLE && seasonStatus(d, n) !== Status.DELETED);
+  /** Media status of what was asked for: for a show only the asked seasons. */
+  function askedStatus(r, d) {
+    if (r.type === 'movie' || !d || !Object.keys(d.mediaSeasons || {}).length) return r.mediaStatus;
+    const st = askedSeasons(r, d).map((n) => seasonStatus(d, n));
+    if (!st.length) return r.mediaStatus;
+    if (st.every((x) => x === Status.DELETED)) return Status.DELETED;
+    if (st.every((x) => x === Status.AVAILABLE || x === Status.DELETED)) return Status.AVAILABLE;
+    return st.some((x) => x === Status.AVAILABLE || x === Status.PARTIAL) ? Status.PARTIAL : Status.PROCESSING;
+  }
+  function timeLeftText(v) {
+    const m = /^(?:(\d+)\.)?(\d+):(\d+):(\d+)/.exec(String(v || '')); if (!m) return null;
+    const total = Number(m[1] || 0) * 1440 + Number(m[2]) * 60 + Number(m[3]);
+    if (total <= 0) return tr('bijna klaar', 'almost done');
+    if (total < 60) return tr(`nog ${total} min`, `${total} min left`);
+    if (total < 1440) return tr(`nog ${Math.floor(total / 60)} uur ${total % 60} min`, `${Math.floor(total / 60)} h ${total % 60} min left`);
+    const days = Math.floor(total / 1440);
+    return days === 1 ? tr('nog 1 dag', '1 day left') : tr(`nog ${days} dagen`, `${days} days left`);
+  }
+  function dayText(d, today) {
+    if (d === today) return tr('vandaag', 'today');
+    if (d === plusDays(today, 1)) return tr('morgen', 'tomorrow');
+    const o = { day: 'numeric', month: 'long', timeZone: 'UTC' }; if (d.slice(0, 4) !== today.slice(0, 4)) o.year = 'numeric';
+    return tr('op ', 'on ') + new Date(d + 'T00:00:00Z').toLocaleDateString(tr('nl-NL', 'en-GB'), o);
+  }
   /**
-   * Which tab a request belongs to (like Jellyseerr's own request page):
-   * available (media there or request completed) · pending (waiting for approval) · declined/failed ·
-   * coming (approved but not released yet — [releaseDate] after [today]) · processing (approved, being fetched).
+   * → { bucket, label, hint, fraction }. [airDates] = { season: [iso|null…] } of the open seasons (missing = not fetched),
+   * [have] = { season: episodes in Jellyfin } or null when unknown.
    */
-  function requestBucket(r, releaseDate, today) {
-    if (r.mediaStatus === Status.AVAILABLE || r.status === ReqStatus.COMPLETED) return 'available';
-    if (r.status === ReqStatus.PENDING) return 'pending';
-    if (r.status === ReqStatus.DECLINED) return 'declined';
-    if (r.status === ReqStatus.FAILED) return 'failed';
-    if (releaseDate && today && releaseDate > today && !r.downloads.length) return 'coming';
-    if (r.mediaStatus === Status.PARTIAL) return 'partial';
-    return 'processing';
+  function requestProgress(r, d, today, airDates = {}, have = null) {
+    const st = (bucket, hint, label, fraction) => ({ bucket, label: label || bucketLabel(bucket), hint: hint || null, fraction: fraction == null ? null : fraction });
+    const searching = (out) => {
+      const since = [isoDay(r.createdAt), isoDay(r.updatedAt), out].filter(Boolean).sort().pop();
+      return since && plusDays(since, SEARCH_DAYS) <= today
+        ? st('notfound', tr('Nog geen download te vinden. We blijven vanzelf zoeken.', "There's no download for it yet. We keep looking automatically.")) : st('processing');
+    };
+    const coming = (on) => st('coming', on ? tr(`Komt uit ${dayText(on, today)}`, `Released ${dayText(on, today)}`) : tr('Datum nog niet bekend', 'Date not known yet'));
+    const partly = (n) => st('partial', n ? tr(`${n[0]} van ${n[1]} afleveringen staan erop, de rest wordt gezocht`, `${n[0]} of ${n[1]} episodes are here, still looking for the rest`)
+      : tr('Je kunt al beginnen, de rest wordt gezocht', 'You can start, still looking for the rest'));
+    const asked = askedStatus(r, d);
+    if (r.status === ReqStatus.DECLINED) return st('declined');
+    if (asked === Status.DELETED) return st('removed', tr('Stond erop, maar is weer weggehaald. Je kunt hem opnieuw aanvragen.', 'It was here but has been removed. You can request it again.'));
+    if (asked === Status.AVAILABLE) {
+      const gone = r.seasons.filter((n) => seasonStatus(d, n) === Status.DELETED);
+      return st('available', gone.length ? tr(`Weer weggehaald: seizoen ${gone.join(', ')}`, `Removed again: season ${gone.join(', ')}`) : null);
+    }
+    if (r.status === ReqStatus.PENDING) return st('pending');
+    if (r.status === ReqStatus.FAILED) return st('failed', tr('Doorsturen naar de server lukte niet. Vraag de beheerder om hulp.', 'Passing it on to the server failed. Ask the admin for help.'));
+    const dl = r.downloads.filter((x) => x.season == null || !r.seasons.length || r.seasons.includes(x.season));
+    if (dl.length) {
+      const size = dl.reduce((a, x) => a + (x.size || 0), 0), left = dl.reduce((a, x) => a + (x.left || 0), 0);
+      const f = size > 0 ? Math.max(0, Math.min(1, (size - left) / size)) : null;
+      return st('downloading', dl.length === 1 ? timeLeftText(dl[0].timeLeft) : tr(`${dl.length} afleveringen onderweg`, `${dl.length} episodes on the way`),
+        bucketLabel('downloading') + (f == null ? '' : ` · ${Math.floor(f * 100)}%`), f);
+    }
+    if (r.type === 'movie') {
+      const out = isoDay(d && d.date), home = isoDay(d && d.homeDate);
+      if (home && home <= today) return searching(home);
+      if (out && out > today) return coming(out);
+      if (home) return st('cinema', tr(`Verwacht ${dayText(home, today)}`, `Expected ${dayText(home, today)}`));
+      if (!out) return d ? coming(null) : searching(null);
+      return plusDays(out, CINEMA_DAYS) > today ? st('cinema', tr('Draait waarschijnlijk nog alleen in de bioscoop', 'Probably still in cinemas only')) : searching(out);
+    }
+    const open = openAsked(r, d), some = asked === Status.PARTIAL;
+    if (!open.length || !open.every((n) => airDates[n])) return some ? partly(null) : searching(null);
+    const eps = [].concat(...open.map((n) => airDates[n])), dated = eps.filter(Boolean).sort();
+    const aired = dated.filter((x) => x <= today), next = dated.find((x) => x > today) || null;
+    const got = have ? open.reduce((a, n) => a + (have[n] || 0), 0) : null;
+    if (!aired.length) {
+      if (!some) return coming(next);
+      const l = open.join(', ');
+      return st('uptodate', next ? tr(`Seizoen ${l} komt ${dayText(next, today)}`, `Season ${l} arrives ${dayText(next, today)}`) : tr(`Seizoen ${l} is nog niet uit`, `Season ${l} isn't out yet`),
+        tr('Je kunt alvast kijken', 'You can start watching'));
+    }
+    if (got != null && got >= aired.length && aired.length < eps.length) {
+      return st('uptodate', next && tr(`Volgende aflevering ${dayText(next, today)}`, `Next episode ${dayText(next, today)}`), tr(`Bij: ${got} van ${eps.length} afleveringen`, `Up to date: ${got} of ${eps.length} episodes`));
+    }
+    return some ? partly(got ? [got, eps.length] : null) : searching(aired[0]);
   }
   const REQUEST_TABS = ['all', 'pending', 'processing', 'coming', 'available'];
   function requestTabLabel(tab) {
     return {
-      all: tr('Alles', 'All'), pending: tr('Wacht op goedkeuring', 'Pending approval'), processing: tr('Wordt opgehaald', 'Processing'),
-      coming: tr('Binnenkort', 'Coming soon'), available: tr('Beschikbaar', 'Available'),
+      all: tr('Alles', 'All'), pending: tr('Wacht op goedkeuring', 'Pending approval'), processing: tr('Onderweg', 'In progress'),
+      coming: tr('Nog niet uit', 'Not out yet'), available: tr('Klaar om te kijken', 'Ready to watch'),
     }[tab] || tab;
   }
   function bucketLabel(b) {
     return {
-      available: tr('Beschikbaar', 'Available'), pending: tr('Wacht op goedkeuring', 'Pending approval'), declined: tr('Afgewezen', 'Declined'),
-      failed: tr('Mislukt', 'Failed'), coming: tr('Binnenkort', 'Coming soon'), partial: tr('Deels beschikbaar', 'Partly available'),
-      processing: tr('Wordt opgehaald', 'Processing'),
+      available: tr('Klaar om te kijken', 'Ready to watch'), uptodate: tr('Bij', 'Up to date'), partial: tr('Deels klaar', 'Partly ready'), removed: tr('Verwijderd', 'Removed'),
+      pending: tr('Wacht op goedkeuring', 'Awaiting approval'), declined: tr('Afgewezen', 'Declined'), failed: tr('Mislukt', 'Failed'),
+      coming: tr('Nog niet uit', 'Not released yet'), cinema: tr('Nog niet thuis te zien', 'Not out at home yet'), downloading: tr('Downloadt', 'Downloading'),
+      processing: tr('Wordt gezocht', 'Searching'), notfound: tr('Nog niet gevonden', 'Not found yet'),
     }[b] || b;
   }
-  /** Does [bucket] show under [tab]? Partly available counts as processing (still fetching the rest). */
+  const TAB_OF = { available: 'available', uptodate: 'available', partial: 'processing', downloading: 'processing', processing: 'processing', notfound: 'processing', coming: 'coming', cinema: 'coming' };
   /** Jellyseerr issue types: 1 video, 2 audio, 3 subtitles, 4 other. */
   const ISSUE_TYPES = [{ id: 1, nl: 'Beeld', en: 'Video' }, { id: 2, nl: 'Geluid', en: 'Audio' }, { id: 3, nl: 'Ondertitels', en: 'Subtitles' }, { id: 4, nl: 'Iets anders', en: 'Other' }];
   /** POST /issue body. season 0/null = all seasons (or a movie). */
@@ -642,19 +743,17 @@
     return { issueType: Number(kind) || 4, message: String(message || '').trim(), mediaId: Number(mediaId), problemSeason: Number(season) || 0, problemEpisode: 0 };
   }
   /** Admin "All requests" tabs: like REQUEST_TABS, with declined and failed on their own. */
-  const ADMIN_TABS = ['all', 'pending', 'processing', 'coming', 'available', 'declined', 'failed'];
+  const ADMIN_TABS = ['all', 'pending', 'processing', 'notfound', 'coming', 'available', 'removed', 'declined', 'failed'];
   function adminTabLabel(tab) {
-    return { declined: tr('Afgewezen', 'Declined'), failed: tr('Mislukt', 'Failed') }[tab] || requestTabLabel(tab);
+    return ['notfound', 'removed', 'declined', 'failed'].includes(tab) ? bucketLabel(tab) : requestTabLabel(tab);
   }
   function inAdminTab(tab, bucket) {
     if (tab === 'all') return true;
-    if (tab === 'processing') return bucket === 'processing' || bucket === 'partial';
-    return tab === bucket;
+    return tab === bucket || TAB_OF[bucket] === tab;
   }
   function inTab(tab, bucket) {
     if (tab === 'all') return true;
-    if (tab === 'processing') return bucket === 'processing' || bucket === 'partial' || bucket === 'failed';
-    return tab === bucket;
+    return tab === bucket || TAB_OF[bucket] === tab || (tab === 'processing' && bucket === 'failed');
   }
   /** All downloads across requests, busiest first (highest progress last = almost done at the bottom? no: soonest done first). */
   /**
@@ -677,7 +776,20 @@
   const data = {
     page: (src, page = 1) => cachedGet(sourcePath(src, page)).then(parsePage),
     details: (type, id) => cachedGet(`${type}/${id}?language=${lang()}`).then((o) => parseDetails(o, type, watchCountry())),
+    /** Same, at most 5 minutes old: season statuses change while a request is on its way. */
+    detailsFresh: (type, id) => cachedGet(`${type}/${id}?language=${lang()}`, 5 * 60 * 1000).then((o) => parseDetails(o, type, watchCountry())),
+    /** { season: number of episodes } that Jellyfin really has of a show. */
+    episodeCounts: (seriesId) => {
+      const k = 'episodes:' + seriesId, hit = cache.get(k);
+      if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.p;
+      const api = root.HaiMedia.api;
+      const p = api.getJSON(api.getUrl(`Shows/${seriesId}/Episodes`, { userId: api.getCurrentUserId(), isMissing: false, enableImages: false, enableUserData: false })).then(countEpisodes);
+      cache.set(k, { at: Date.now(), p });
+      p.catch(() => cache.delete(k));
+      return p;
+    },
     rawTitle: (type, id) => cachedGet(`${type}/${id}?language=${lang()}`),
+    airDates: (id, season) => cachedGet(`tv/${id}/season/${season}?language=${lang()}`).then(parseAirDates),
     ratings: (type, id) => cachedGet(type === 'movie' ? `movie/${id}/ratingscombined` : `tv/${id}/ratings`).then(parseRatings),
     collection: (id) => cachedGet(`collection/${id}?language=${lang()}`).then((o) => parseCollection(o, todayIso())),
     genres: (type) => cachedGet(`discover/genreslider/${type}?language=${lang()}`, 24 * 3600 * 1000).then((a) => distinctBackdrops(parseGenres(a))),
@@ -702,6 +814,30 @@
       return p;
     },
   };
+
+  /** Details + progress of every request, into the given maps ("type/id" → details, request id → progress). */
+  function loadProgress(reqs, details, progress) {
+    const lim = gate(4), today = todayIso();
+    return Promise.all(reqs.map((r) => lim(async () => {
+      const k = `${r.type}/${r.tmdbId}`;
+      let d = null;
+      try { d = await data.detailsFresh(r.type, r.tmdbId); details.set(k, d); } catch (e) { d = details.get(k) || null; }
+      const open = r.type === 'tv' && d && r.status !== ReqStatus.PENDING && r.status !== ReqStatus.DECLINED ? openAsked(r, d) : [];
+      if (!open.length || open.length > 12) { progress.set(r.id, requestProgress(r, d, today)); return; }
+      const dates = {};
+      await Promise.all(open.map((n) => data.airDates(r.tmdbId, n).then((x) => { dates[n] = x; }).catch(() => {})));
+      const have = r.jellyfinId ? await data.episodeCounts(r.jellyfinId).catch(() => null) : {};
+      progress.set(r.id, requestProgress(r, d, today, dates, have));
+    })));
+  }
+  /** The requests with the status of only the asked seasons (for "it's ready"); a show that can't be looked up is left for next time. */
+  function narrowRequests(reqs, seen) {
+    const lim = gate(4);
+    return Promise.all(reqs.map((r) => {
+      if (r.type !== 'tv' || seen.has(`${r.id}:${Status.AVAILABLE}`) || (r.mediaStatus !== Status.AVAILABLE && r.mediaStatus !== Status.PARTIAL)) return r;
+      return lim(() => data.detailsFresh(r.type, r.tmdbId)).then((d) => Object.assign({}, r, { mediaStatus: askedStatus(r, d) })).catch(() => null);
+    })).then((l) => l.filter(Boolean));
+  }
 
   let seedsPromise = null, seedsAt = 0;
   /** Seeds from the Jellyfin history (played, resumable, next up, recently added + a random sample of movies). */
@@ -869,7 +1005,7 @@
     SORTS, sortLabel, sortParams, DISCOVER, sourcePath, sourcePaged, sourceSortable, sourceKeep, encodeSource, decodeSource,
     studios, networks, NETFLIX, company, isLight,
     requestPayload, seasonChoice, canRequest, statusAfterRequest, requestErrorText, newlyAvailable, availKey,
-    ReqStatus, parseDownload, parseRequests, requestBucket, REQUEST_TABS, requestTabLabel, bucketLabel, inTab, activeDownloads,
+    ReqStatus, parseDownload, parseRequests, requestProgress, askedStatus, openAsked, parseAirDates, homeDate, countEpisodes, loadProgress, narrowRequests, REQUEST_TABS, requestTabLabel, bucketLabel, inTab, activeDownloads,
     ADMIN_TABS, adminTabLabel, inAdminTab, ISSUE_TYPES, issuePayload,
     TOP10_URL, parseTop10, norm, pickTop10, groupTop10,
     watchCountry, countryName, buildSeeds, tmdbOf, todayIso, addDays, addYears, distinctBy,

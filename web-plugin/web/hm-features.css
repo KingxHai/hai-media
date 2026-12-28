@@ -319,15 +319,17 @@
   .hm-reqcard--admin { flex-wrap: wrap; }
   .hm-reqcard__side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
 }
+/* Why a request isn't there yet / what's next */
+.hm-reqcard__hint { display: block; font-size: .84rem; color: var(--_schuim); opacity: .82; line-height: 1.35; }
 /* Voortgang als golf, zoals overal in Hai Media */
 .hm-dl__bar { display: block; height: 9px; background: color-mix(in srgb, var(--_schuim, #E6F1F2) 30%, transparent);
   -webkit-mask: var(--hm-wave-mask, none) repeat-x left center / 16px 9px; mask: var(--hm-wave-mask, none) repeat-x left center / 16px 9px; }
 .hm-dl__bar > span { display: block; height: 100%; background: var(--_bio); }
 .hm-pill { flex: none; font-size: .72rem; font-weight: 700; letter-spacing: .02em; padding: .3rem .65rem; border-radius: 999px; border: 1px solid var(--_outline); white-space: nowrap; }
-.hm-pill--available { background: var(--_bio); border-color: var(--_bio); color: var(--_abyss); }
-.hm-pill--processing, .hm-pill--partial { border-color: #5aa9e6; color: #8cc6f2; }
-.hm-pill--pending { border-color: #e6b85a; color: #f2d08c; }
-.hm-pill--coming { border-color: #b08cf2; color: #cbb2f7; }
+.hm-pill--available, .hm-pill--uptodate { background: var(--_bio); border-color: var(--_bio); color: var(--_abyss); }
+.hm-pill--processing, .hm-pill--partial, .hm-pill--downloading { border-color: #5aa9e6; color: #8cc6f2; }
+.hm-pill--pending, .hm-pill--notfound { border-color: #e6b85a; color: #f2d08c; }
+.hm-pill--coming, .hm-pill--cinema { border-color: #b08cf2; color: #cbb2f7; }
 .hm-pill--declined, .hm-pill--failed { border-color: var(--hm-koraal, #FF8A7A); color: var(--hm-koraal, #FF8A7A); }
 
 /* Netflix Top 10: series en films onder elkaar */

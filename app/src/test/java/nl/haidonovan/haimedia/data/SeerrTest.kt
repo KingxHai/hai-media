@@ -174,8 +174,6 @@ class SeerrTest {
         val r = Seerr.parseRequests(json)
         assertEquals(2, r.size)
         assertEquals(listOf(1, 2), r[0].seasons)
-        assertEquals("Wordt verwerkt", Seerr.requestStatusLabel(r[0]))
-        assertEquals("Afgewezen", Seerr.requestStatusLabel(r[1]))
     }
 
     // --- Na een aanvraag / fouten ----------------------------------------------------------

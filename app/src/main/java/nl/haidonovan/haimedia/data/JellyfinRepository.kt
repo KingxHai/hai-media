@@ -176,6 +176,13 @@ class JellyfinRepository(context: Context, private val store: SessionStore) {
         api()!!.showApi.getEpisodes(seriesId = seriesId, fields = cardFields + ItemFields.MEDIA_SOURCES).content.items
     }
 
+    /** Per seizoen het aantal afleveringen dat echt op de server staat (dubbele versies één keer). */
+    suspend fun episodeCounts(seriesId: UUID): Map<Int, Int> = withContext(Dispatchers.IO) {
+        api()!!.showApi.getEpisodes(seriesId = seriesId, isMissing = false, enableImages = false, enableUserData = false).content.items
+            .filter { it.parentIndexNumber != null && it.indexNumber != null }
+            .groupBy { it.parentIndexNumber!! }.mapValues { (_, l) -> l.flatMap { e -> e.indexNumber!!..(e.indexNumberEnd ?: e.indexNumber!!) }.distinct().size }
+    }
+
     suspend fun children(parentId: UUID): List<BaseItemDto> = withContext(Dispatchers.IO) {
         api()!!.libraryApi.getItems(parentId = parentId, fields = cardFields, sortBy = listOf(ItemSortBy.SORT_NAME)).content.items
     }
