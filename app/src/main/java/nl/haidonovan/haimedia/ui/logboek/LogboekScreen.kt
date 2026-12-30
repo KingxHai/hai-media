@@ -160,7 +160,7 @@ fun LogboekScreen(repo: LibraryRepository, nav: Nav) {
                             Text(day.label, style = MaterialTheme.typography.titleMedium, color = HaiColors.Schuim,
                                 modifier = Modifier.padding(start = side, end = side, top = 22.dp, bottom = 8.dp))
                         }
-                        items(day.entries, key = { "e-${it.id}" }) { e ->
+                        items(day.entries.distinctBy { "e-${it.id}" }, key = { "e-${it.id}" }) { e ->
                             EntryRow(e, s.items[e.id], side) { nav.open(e.id, origin = "logboek") }
                         }
                     }

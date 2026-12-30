@@ -119,14 +119,14 @@ fun DownloadsScreen(nav: Nav) {
             }
             if (movies.isNotEmpty()) {
                 item(key = "films") { Header(tr("Films", "Movies"), side, null) }
-                items(movies, key = { "m-" + it.first.itemId }) { (e, item) -> DownloadRow(e, item, side, wide = false, onPlay = { play(e) }, onDelete = { confirm = (item?.name.orEmpty()) to listOf(e.itemId) }) }
+                items(movies.distinctBy { "m-" + it.first.itemId }, key = { "m-" + it.first.itemId }) { (e, item) -> DownloadRow(e, item, side, wide = false, onPlay = { play(e) }, onDelete = { confirm = (item?.name.orEmpty()) to listOf(e.itemId) }) }
             }
             series.forEach { g ->
                 item(key = "s-" + g.key) {
                     Header(g.title, side, onDelete = { confirm = g.title to g.rows.map { it.first.itemId } },
                         sub = "${plural(g.rows.size, "aflevering", "afleveringen", "episode", "episodes")} · ${bytes(Downloads.usedBytes(g.rows.map { it.first }))}")
                 }
-                items(g.rows, key = { "e-" + it.first.itemId }) { (e, item) -> DownloadRow(e, item, side, wide = true, onPlay = { play(e) }, onDelete = { confirm = (item?.name.orEmpty()) to listOf(e.itemId) }) }
+                items(g.rows.distinctBy { "e-" + it.first.itemId }, key = { "e-" + it.first.itemId }) { (e, item) -> DownloadRow(e, item, side, wide = true, onPlay = { play(e) }, onDelete = { confirm = (item?.name.orEmpty()) to listOf(e.itemId) }) }
             }
             item(key = "alles") {
                 PillButton(tr("Alles verwijderen", "Delete everything"), { confirm = tr("alle downloads", "all downloads") to all.map { it.itemId } },

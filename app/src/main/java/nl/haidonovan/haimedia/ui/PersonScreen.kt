@@ -118,7 +118,7 @@ fun PersonScreen(repo: LibraryRepository, id: UUID, nav: Nav) {
                         if (s.items.isNotEmpty()) Text(tr("Te zien in", "Appears in"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
                     }
                 }
-                items(s.items, key = { it.id }) { item ->
+                items(s.items.distinctBy { it.id }, key = { it.id }) { item ->
                     MediaCard(item, wide = false, onOpen = { nav.open(it.id) }, width = Dp.Unspecified, onPlay = { nav.dive(it.id) })
                 }
             }

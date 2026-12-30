@@ -211,7 +211,7 @@ fun MyRequestsScreen(nav: Nav, userName: String) {
                 contentPadding = PaddingValues(start = if (LocalIsTv.current) 48.dp else 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(s.items, key = { it.request.id }) { (r, d, p) -> RequestRow(r, d, p, onReport = { issueFor = r to d }) { d?.result?.let { nav.seerrTitle(it) } } }
+                items(s.items.distinctBy { it.request.id }, key = { it.request.id }) { (r, d, p) -> RequestRow(r, d, p, onReport = { issueFor = r to d }) { d?.result?.let { nav.seerrTitle(it) } } }
             }
         }
     }

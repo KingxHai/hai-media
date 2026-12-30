@@ -147,7 +147,7 @@ private fun LibraryList(catalog: LicenseCatalog?, onOpenLicense: (LicenseText) -
                 item {
                     Text(tr("Gebruikt in deze app", "Used in this app"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
                 }
-                items(catalog.libraries, key = { it.name }) { lib ->
+                items(catalog.libraries.distinctBy { it.name }, key = { it.name }) { lib ->
                     LibraryCard(lib, catalog.licenses[lib.license], onOpenLicense)
                 }
             }

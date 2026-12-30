@@ -228,7 +228,7 @@ fun LibraryScreen(
                 ) {
                     if (s.loading) items(24) { SkeletonCell(wide) }
                     else {
-                        items(s.items, key = { it.id }) { item ->
+                        items(s.items.distinctBy { it.id }, key = { it.id }) { item ->
                             MediaCard(item, wide, onOpen = { nav.open(it.id) }, width = Dp.Unspecified,
                                 onPlay = { nav.dive(it.id) })
                         }

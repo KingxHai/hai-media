@@ -203,7 +203,7 @@ internal fun CatalogDialog(s: AdminState, vm: AdminViewModel, onClose: () -> Uni
                 OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(tr("Zoeken", "Search")) })
                 if (list.isEmpty()) Text(tr("Niets gevonden", "Nothing found"), Modifier.padding(top = 12.dp), color = HaiColors.Nevel)
                 LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 420.dp)) {
-                    items(list, key = { it.guid.toString() + it.name }) { p ->
+                    items(list.distinctBy { it.guid.toString() + it.name }, key = { it.guid.toString() + it.name }) { p ->
                         Column(Modifier.fillMaxWidth().clickable { pick = p }.padding(vertical = 8.dp)) {
                             Text(p.name, style = MaterialTheme.typography.titleSmall)
                             Text(p.overview.ifBlank { p.description }, style = MaterialTheme.typography.bodySmall, color = HaiColors.Nevel, maxLines = 2, overflow = TextOverflow.Ellipsis)

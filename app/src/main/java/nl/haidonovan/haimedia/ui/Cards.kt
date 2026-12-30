@@ -89,7 +89,7 @@ fun MediaRow(
             contentPadding = if (tv) PaddingValues(start = TvRowInset, end = 48.dp, top = 14.dp, bottom = 14.dp) else PaddingValues(horizontal = 20.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items, key = { it.id }) { item -> MediaCard(item, wide, onOpen, onPlay = onPlay) }
+            items(items.distinctBy { it.id }, key = { it.id }) { item -> MediaCard(item, wide, onOpen, onPlay = onPlay) }
             if (tv && onSeeAll != null) item(key = "see-all") { SeeAllTile(onSeeAll, cardWidth(wide, tv), if (wide) 16f / 9f else 2f / 3f, title) }
         } }
     }

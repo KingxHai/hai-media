@@ -157,7 +157,7 @@ fun LazyListScope.seerrSection(
                     contentPadding = PaddingValues(horizontal = if (LocalIsTv.current) 48.dp else 20.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(s.results, key = { it.key }) { r -> SeerrCard(r, statusOverride[r.key] ?: r.status) { onOpen(r) } }
+                    items(s.results.distinctBy { it.key }, key = { it.key }) { r -> SeerrCard(r, statusOverride[r.key] ?: r.status) { onOpen(r) } }
                 }
             }
         }

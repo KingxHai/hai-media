@@ -108,7 +108,7 @@ fun LazyListScope.exploreSection(
             add("omdat-${row.seed.type.api}-${row.seed.tmdbId}" to @Composable {
                 ExploreRow(tr("OMDAT JE KEEK", "BECAUSE YOU WATCHED"), row.seed.title,
                     onSeeAll = { onBrowse(row.source, tr("Omdat je ${row.seed.title} keek", "Because you watched ${row.seed.title}")) }) {
-                    items(row.items, key = { it.key }) { r -> SeerrCard(r, overrides[r.key] ?: r.status) { onOpen(r) } }
+                    items(row.items.distinctBy { it.key }, key = { it.key }) { r -> SeerrCard(r, overrides[r.key] ?: r.status) { onOpen(r) } }
                 }
             })
         }
@@ -116,14 +116,14 @@ fun LazyListScope.exploreSection(
         s.newSeasons?.takeIf { it.isNotEmpty() }?.let { list ->
             add("nieuwe-seizoenen" to @Composable {
                 ExploreRow(tr("VAN JE SERIES", "FROM YOUR SHOWS"), tr("Nieuwe seizoenen", "New seasons"), onSeeAll = null) {
-                    items(list, key = { it.result.key }) { n -> SeerrCard(n.result, overrides[n.result.key] ?: n.result.status, badge = n.label) { onOpen(n.result) } }
+                    items(list.distinctBy { it.result.key }, key = { it.result.key }) { n -> SeerrCard(n.result, overrides[n.result.key] ?: n.result.status, badge = n.label) { onOpen(n.result) } }
                 }
             })
         }
         s.collections?.takeIf { it.isNotEmpty() }?.let { list ->
             add("collecties" to @Composable {
                 ExploreRow(tr("COLLECTIES", "COLLECTIONS"), tr("Maak de collectie compleet", "Complete the collection"), onSeeAll = null) {
-                    items(list, key = { "col-${it.id}" }) { c -> CollectionCard(c) { onBrowse(BrowseSource.Collection(c.id), c.name) } }
+                    items(list.distinctBy { "col-${it.id}" }, key = { "col-${it.id}" }) { c -> CollectionCard(c) { onBrowse(BrowseSource.Collection(c.id), c.name) } }
                 }
             })
         }
@@ -154,14 +154,14 @@ fun LazyListScope.exploreSection(
                     if (shown == null) SkeletonRow(wide = false, count = 4)
                     else LazyRow(contentPadding = PaddingValues(horizontal = side(), vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(if (tvRow) 18.dp else 12.dp)) {
-                        items(shown, key = { it.key }) { r -> SeerrCard(r, overrides[r.key] ?: r.status) { onOpen(r) } }
+                        items(shown.distinctBy { it.key }, key = { it.key }) { r -> SeerrCard(r, overrides[r.key] ?: r.status) { onOpen(r) } }
                         if (tvRow) item(key = "see-all") {
                             nl.haidonovan.haimedia.ui.SeeAllTile({ onBrowse(if (type == null) BrowseSource.Discover(kind) else BrowseSource.Trending(type), kind.title) }, nl.haidonovan.haimedia.ui.cardWidth(false, true), 2f / 3f, kind.title)
                         }
                     }
                 }
             } else ExploreRow(kind.kicker, kind.title, onSeeAll = { onBrowse(BrowseSource.Discover(kind), kind.title) }) {
-                items(list, key = { it.key }) { r -> SeerrCard(r, overrides[r.key] ?: r.status) { onOpen(r) } }
+                items(list.distinctBy { it.key }, key = { it.key }) { r -> SeerrCard(r, overrides[r.key] ?: r.status) { onOpen(r) } }
             }
         }
     }
@@ -169,12 +169,12 @@ fun LazyListScope.exploreSection(
     // Tegels
     if (s.movieGenres.isNotEmpty()) item(key = "genres-film") {
         TileRow(tr("GENRES", "GENRES"), tr("Films per genre", "Movies by genre")) {
-            items(s.movieGenres, key = { "gm-${it.id}" }) { g -> GenreTile(g) { onBrowse(BrowseSource.Genre(SeerrMediaType.MOVIE, g.id), g.name) } }
+            items(s.movieGenres.distinctBy { "gm-${it.id}" }, key = { "gm-${it.id}" }) { g -> GenreTile(g) { onBrowse(BrowseSource.Genre(SeerrMediaType.MOVIE, g.id), g.name) } }
         }
     }
     if (s.tvGenres.isNotEmpty()) item(key = "genres-tv") {
         TileRow(tr("GENRES", "GENRES"), tr("Series per genre", "Shows by genre")) {
-            items(s.tvGenres, key = { "gt-${it.id}" }) { g -> GenreTile(g) { onBrowse(BrowseSource.Genre(SeerrMediaType.TV, g.id), g.name) } }
+            items(s.tvGenres.distinctBy { "gt-${it.id}" }, key = { "gt-${it.id}" }) { g -> GenreTile(g) { onBrowse(BrowseSource.Genre(SeerrMediaType.TV, g.id), g.name) } }
         }
     }
     if (!s.discoverLoading) {

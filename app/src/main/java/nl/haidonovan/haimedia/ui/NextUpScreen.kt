@@ -48,7 +48,7 @@ fun NextUpScreen(repo: LibraryRepository, nav: Nav, libraryId: UUID?) {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(list, key = { it.id }) { ep ->
+                items(list.distinctBy { it.id }, key = { it.id }) { ep ->
                     MediaCard(ep, wide = true, onOpen = { PreviewCache.put(it); nav.open(it.id) }, onPlay = { nav.dive(it.id) })
                 }
             }

@@ -32,7 +32,7 @@ fun PeopleRow(title: String, people: List<BaseItemDto>, nav: Nav) {
     Column(Modifier.padding(vertical = 10.dp)) {
         SectionHeader(title)
         LazyRow(contentPadding = PaddingValues(horizontal = if (LocalIsTv.current) 48.dp else 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(people, key = { it.id }) { p ->
+            items(people.distinctBy { it.id }, key = { it.id }) { p ->
                 PersonCard(p.name.orEmpty(), null, images.person(p.id, p.imageTags?.get(org.jellyfin.sdk.model.api.ImageType.PRIMARY)),
                     onClick = { nav.openPerson(p.id) })
             }

@@ -511,7 +511,7 @@ private fun TvRail(shell: ShellData, items: List<NavEntry>) {
                 else Brush.horizontalGradient(listOf(HaiColors.BgBottom.copy(alpha = 0.9f), Color.Transparent))
             )
             .onFocusChanged { expanded = it.hasFocus }
-            .focusProperties { onEnter = { if (selected >= 0) requesters[selected].requestFocus() } }
+            .focusProperties { onEnter = { if (selected >= 0) runCatching { requesters[selected].requestFocus() } } }
             .focusGroup()
             .padding(horizontal = 12.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

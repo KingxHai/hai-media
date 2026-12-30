@@ -199,11 +199,11 @@ fun SeerrTitleScreen(nav: Nav, type: SeerrMediaType, tmdbId: Int, userName: Stri
                         Providers(d.providersNl, Modifier.padding(horizontal = side))
                     }
                     if (!d?.cast.isNullOrEmpty()) ExploreRow(tr("CAST", "CAST"), tr("Met", "Starring"), onSeeAll = null) {
-                        items(d.cast, key = { "cast-${it.id}-${it.character}" }) { CastCard(it) }
+                        items(d.cast.distinctBy { "cast-${it.id}-${it.character}" }, key = { "cast-${it.id}-${it.character}" }) { CastCard(it) }
                     }
                     if (s.more.isNotEmpty()) ExploreRow(tr("MEER ZOALS DIT", "MORE LIKE THIS"), tr("Ook interessant", "You might also like"),
                         onSeeAll = { nav.seerrBrowse(BrowseSource.Recommendations(type, tmdbId), tr("Meer zoals ${r.title}", "More like ${r.title}")) }) {
-                        items(s.more, key = { it.key }) { m ->
+                        items(s.more.distinctBy { it.key }, key = { it.key }) { m ->
                             SeerrCard(m, overrides[m.key] ?: m.status) {
                                 val mjf = m.jellyfinUuid
                                 if (mjf != null) nav.open(mjf, origin = "seerr") else nav.seerrTitle(m)

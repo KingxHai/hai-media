@@ -123,7 +123,7 @@ fun ShelfGridScreen(repo: LibraryRepository, shelfId: String, nav: Nav) {
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(s.items, key = { it.id }) { item ->
+                items(s.items.distinctBy { it.id }, key = { it.id }) { item ->
                     MediaCard(item, false, onOpen = { PreviewCache.put(it); nav.open(it.id) }, width = Dp.Unspecified, onPlay = { nav.dive(it.id) })
                 }
                 if (s.hasMore || s.loading) items(if (s.items.isEmpty()) 18 else 6) {

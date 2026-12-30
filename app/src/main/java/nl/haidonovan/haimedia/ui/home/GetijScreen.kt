@@ -166,7 +166,7 @@ private fun GetijPhone(
     nav: Nav, shell: ShellData, onProfile: () -> Unit, onRetry: () -> Unit,
 ) {
     val data = content.data
-    val picks = data?.picks.orEmpty()
+    val picks = remember(data?.picks) { data?.picks.orEmpty().distinctBy { it.item.id } }
     val lowEnd = LocalLowEnd.current
     val reduce = LocalReduceMotion.current
     val picksRef = rememberUpdatedState(picks)

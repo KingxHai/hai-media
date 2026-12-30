@@ -71,7 +71,7 @@ fun LibrariesScreen(repo: LibraryRepository, shell: ShellData, nav: Nav) {
             return
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-            items(shell.views, key = { it.id }) { lib ->
+            items(shell.views.distinctBy { it.id }, key = { it.id }) { lib ->
                 val p = previews[lib.id]
                 val title = listOfNotNull(lib.name, countLabel(lib, p?.total)).joinToString("  ·  ")
                 if (p == null) Column { SkeletonRow(wide = false, count = 4) }

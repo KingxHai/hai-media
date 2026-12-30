@@ -146,7 +146,7 @@ fun SeerrBrowseScreen(nav: Nav, src: String, title: String) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(s.items, key = { it.key }) { r ->
+                items(s.items.distinctBy { it.key }, key = { it.key }) { r ->
                     SeerrCard(r, overrides[r.key] ?: r.status, width = null, fill = true) {
                         val jf = r.jellyfinUuid
                         if (jf != null) nav.open(jf, origin = "seerr") else nav.seerrTitle(r)
@@ -206,7 +206,7 @@ private fun NetflixTop10Grid(nav: Nav, seerr: SeerrRepository, overrides: Map<St
                             Text(title, style = MaterialTheme.typography.titleLarge.copy(fontFamily = HaiFonts.Display))
                         }
                     }
-                    items(list, key = { "t10-${it.second.key}" }) { (ranks, x) ->
+                    items(list.distinctBy { "t10-${it.second.key}" }, key = { "t10-${it.second.key}" }) { (ranks, x) ->
                         SeerrCard(x, overrides[x.key] ?: x.status, width = null, badge = ranks.joinToString(" ") { "#$it" }, fill = true, badgeColor = accent) { open(x) }
                     }
                 }

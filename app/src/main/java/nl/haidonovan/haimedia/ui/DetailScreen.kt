@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -320,7 +319,7 @@ private fun DetailContent(item: BaseItemDto, s: DetailState, vm: DetailViewModel
                         contentPadding = PaddingValues(horizontal = side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
                     ) {
-                        items(s.seasons, key = { it.id }) { season ->
+                        items(s.seasons.distinctBy { it.id }, key = { it.id }) { season ->
                             SeasonCard(season, season.id == s.season?.id, { vm.selectSeason(season) })
                         }
                     }
@@ -332,7 +331,7 @@ private fun DetailContent(item: BaseItemDto, s: DetailState, vm: DetailViewModel
             }
             if (item.type == BaseItemKind.SERIES || item.type == BaseItemKind.SEASON) {
                 if (s.episodesLoading) items(3) { EpisodeSkeleton() }
-                else itemsIndexed(s.episodes, key = { _, ep -> ep.id }) { _, ep ->
+                else items(s.episodes.distinctBy { it.id }, key = { it.id }) { ep ->
                     EpisodeCard(ep, highlight = ep.id == s.nextEpisode?.id, onOpen = { nav.open(ep.id) },
                         onPlay = { nav.play(ep.id, ep.resumeMs()) }, onDive = { nav.dive(ep.id) })
                 }
@@ -344,7 +343,7 @@ private fun DetailContent(item: BaseItemDto, s: DetailState, vm: DetailViewModel
                     val current = s.episodes.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
                     val rowState = rememberLazyListState(initialFirstVisibleItemIndex = current)
                     LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = side, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(s.episodes, key = { "ep-" + it.id }) { ep ->
+                        items(s.episodes.distinctBy { "ep-" + it.id }, key = { "ep-" + it.id }) { ep ->
                             EpisodeTile(ep, current = ep.id == item.id, onOpen = { if (ep.id != item.id) nav.open(ep.id) },
                                 onPlay = { nav.play(ep.id, ep.resumeMs()) }, onDive = { nav.dive(ep.id) })
                         }
@@ -356,15 +355,15 @@ private fun DetailContent(item: BaseItemDto, s: DetailState, vm: DetailViewModel
                 MediaRow(tr("Inhoud", "Contents"), s.children, wide = false, onOpen = { nav.open(it.id) }, onPlay = { nav.dive(it.id) },
                     modifier = Modifier.padding(top = 16.dp))
             }
-            val people = item.people.orEmpty()
+            val people = castCards(item.people.orEmpty())
             if (people.isNotEmpty()) item(key = "cast") {
                 val images = LocalImages.current
                 Column(Modifier.padding(top = 22.dp)) {
                     SectionHeader(tr("Rolverdeling", "Cast"))
                     LazyRow(contentPadding = PaddingValues(horizontal = side, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(people.take(40), key = { it.id.toString() + it.role }) { p ->
-                            PersonCard(p.name.orEmpty(), p.role?.takeIf { it.isNotBlank() } ?: personKindLabel(p.type),
-                                images.person(p.id, p.primaryImageTag), onClick = { nav.openPerson(p.id) })
+                        items(people.take(40), key = { it.key }) { c ->
+                            PersonCard(c.person.name.orEmpty(), c.role ?: c.kinds.mapNotNull { personKindLabel(it) }.distinct().joinToString(", ").ifEmpty { null },
+                                images.person(c.person.id, c.person.primaryImageTag), onClick = { nav.openPerson(c.person.id) })
                         }
                     }
                 }
