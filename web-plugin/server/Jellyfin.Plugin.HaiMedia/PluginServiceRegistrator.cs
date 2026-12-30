@@ -18,6 +18,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SeerrClient>();
         serviceCollection.AddSingleton<Arr.SonarrClient>();
         serviceCollection.AddSingleton<Done.DoneStore>();
+        serviceCollection.AddSingleton<Announce.AnnounceStore>();
         Audio.OriginalAudioProxy.Register(serviceCollection);
         serviceCollection.AddHostedService<InjectionService>();
         // Request-time injection: works without File Transformation (and never injects twice when both run)

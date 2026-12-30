@@ -1,0 +1,12 @@
+/* Announcements above everything else on the home page */
+.hm-ann { margin: 0 3.3%; padding: .4rem 0 .9rem; display: flex; flex-direction: column; gap: .6rem; position: relative; z-index: 3; }
+.hm-ann__item { display: flex; align-items: flex-start; gap: .8rem; padding: .85rem 1rem; border-radius: 16px; background: #11252e; color: #E6F1F2; border: 1px solid #4FE0C1; }
+.hm-ann__item--sticky { border-color: #F5B94A; }
+.hm-ann__icon { flex: none; color: #4FE0C1; font-size: 1.5rem; }
+.hm-ann__item--sticky .hm-ann__icon { color: #F5B94A; }
+.hm-ann__body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hm-ann__title { font-weight: 700; font-size: 1.05rem; }
+.hm-ann__text { white-space: pre-line; line-height: 1.45; opacity: .9; margin-top: .15rem; }
+.hm-ann__close { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin: -.35rem -.4rem -.35rem 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.hm-ann__close:hover { background: rgba(230, 241, 242, .12); }
+.hm-ann__close:focus { outline: 2px solid #4FE0C1; background: rgba(230, 241, 242, .12); }

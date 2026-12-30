@@ -280,6 +280,7 @@ internal fun UsersTab(s: AdminState, vm: AdminViewModel, me: String, myDevice: S
     val devices = s.devices.orEmpty()
     var creating by remember { mutableStateOf(false) }
     var managing by remember { mutableStateOf<UserDto?>(null) }
+    AnnounceAdmin()
     AddUserButton { creating = true }
     if (creating) CreateUserDialog(vm.repo, onDismiss = { creating = false; vm.refreshUsers() }) { u -> creating = false; vm.refreshUsers(); managing = u }
     managing?.let { u -> UserManageDialog(u, vm.repo, onDismiss = { managing = null }) { msg -> managing = null; vm.refreshUsers(msg) } }

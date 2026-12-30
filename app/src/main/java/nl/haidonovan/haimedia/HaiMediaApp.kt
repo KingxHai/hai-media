@@ -18,6 +18,9 @@ class HaiMediaApp : Application() {
     /** Hoeveel ruimte het opruimen opleverde (Beheer → Bibliotheek). */
     val freed by lazy { nl.haidonovan.haimedia.data.FreedLog(this) }
 
+    /** Mededelingen van de beheerder (Hai Media-plugin). */
+    val announcements by lazy { nl.haidonovan.haimedia.data.Announcements(jellyfin) }
+
     override fun onCreate() {
         super.onCreate()
         nl.haidonovan.haimedia.i18n.I18n.init(this)
@@ -31,6 +34,7 @@ class HaiMediaApp : Application() {
         // "Je aanvraag staat klaar": achtergrondcontrole elk kwartier (doet niets zonder Jellyseerr-koppeling)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
             runCatching { nl.haidonovan.haimedia.ui.seerr.RequestWatch.schedule(this@HaiMediaApp) }
+            runCatching { nl.haidonovan.haimedia.ui.announce.AnnounceWatch.schedule(this@HaiMediaApp) }
         }
     }
 }

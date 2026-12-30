@@ -123,6 +123,7 @@ fun GetijTv(
                 Spacer(Modifier.weight(1f))
                 nl.haidonovan.haimedia.ui.admin.NowPlayingBadge(onOpenAdmin = { nav.admin() })
             }
+            nl.haidonovan.haimedia.ui.announce.AnnounceBanner(TvSide)
             FilterRow(filters, filter.key, onSelect, side = TvSide)
             Spacer(Modifier.height(14.dp))
             when {

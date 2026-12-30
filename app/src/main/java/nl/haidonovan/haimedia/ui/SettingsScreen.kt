@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Settings
@@ -133,6 +134,10 @@ fun SettingsPage(session: Session, nav: Nav) {
             SectionLabel(Icons.Filled.AddCircleOutline, tr("Aanvragen (Jellyseerr)", "Requests (Jellyseerr)"))
             nl.haidonovan.haimedia.ui.seerr.SeerrSettingsSection(session.userName, onMyRequests = { nav.myRequests() })
 
+            if (!LocalIsTv.current) {
+                SectionLabel(Icons.Filled.Notifications, tr("Meldingen", "Notifications"))
+                SettingsCard { nl.haidonovan.haimedia.ui.announce.AnnounceNotifyRow() }
+            }
             SectionLabel(Icons.Filled.Info, tr("Over", "About"))
             nl.haidonovan.haimedia.channel.Channel.UpdateSettings()   // alleen in "direct"
             SettingsCard {

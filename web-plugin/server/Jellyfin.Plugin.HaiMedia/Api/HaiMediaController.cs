@@ -19,15 +19,17 @@ public class HaiMediaController : ControllerBase
     private readonly SeerrClient _seerr;
     private readonly Arr.SonarrClient _sonarr;
     private readonly Done.DoneStore _done;
+    private readonly Announce.AnnounceStore _announce;
     private readonly MediaBrowser.Controller.Library.ILibraryManager _library;
     private readonly MediaBrowser.Controller.Library.IUserManager _users;
 
-    public HaiMediaController(SeerrClient seerr, Arr.SonarrClient sonarr, Done.DoneStore done,
+    public HaiMediaController(SeerrClient seerr, Arr.SonarrClient sonarr, Done.DoneStore done, Announce.AnnounceStore announce,
         MediaBrowser.Controller.Library.ILibraryManager library, MediaBrowser.Controller.Library.IUserManager users)
     {
         _seerr = seerr;
         _sonarr = sonarr;
         _done = done;
+        _announce = announce;
         _library = library;
         _users = users;
     }
@@ -81,6 +83,7 @@ public class HaiMediaController : ControllerBase
                 seriesTracks = c.EnableSeriesTracks,
                 done = c.EnableDone,
                 originalAudio = c.EnableOriginalAudio,
+                announcements = true,
             },
             modules,
         });
@@ -291,6 +294,83 @@ public class HaiMediaController : ControllerBase
         if (id is null) return Json(400, new { message = "Bad item id." });
         _done.Update(m => Done.DoneLogic.Clear(m, id));
         return Json(200, new { cleared = true });
+    }
+
+    // ---------- Announcements: a message from the administrator to everyone ----------
+
+    /// <summary>What the caller should see now (not closed, not ended).</summary>
+    [HttpGet("Announcements")]
+    [Authorize]
+    public ActionResult Announcements()
+    {
+        var uid = Done.DoneLogic.NormaliseId(UserId);
+        if (uid is null) return Json(403, new { items = Array.Empty<string>() });
+        return Json(200, new
+        {
+            items = Announce.AnnounceLogic.ForUser(_announce.All(), uid, DateTimeOffset.UtcNow)
+                .Select(a => new { id = a.Id, title = a.Title, text = a.Text, sticky = a.Sticky, createdAt = a.CreatedAt, until = a.Until }),
+        });
+    }
+
+    /// <summary>Close an announcement for the caller, on all their devices.</summary>
+    [HttpPost("Announcements/{id}/Close")]
+    [Authorize]
+    public ActionResult AnnouncementClose(string id)
+    {
+        var uid = Done.DoneLogic.NormaliseId(UserId);
+        if (uid is null) return Json(403, new { message = "A Jellyfin user session is required." });
+        var item = _announce.All().FirstOrDefault(a => a.Id == id);
+        if (item is null) return Json(404, new { message = "This announcement is gone." });
+        if (item.Sticky) return Json(409, new { message = "This announcement stays until the administrator removes it." });
+        _announce.Update(l => Announce.AnnounceLogic.Close(l, id, uid));
+        return Json(200, new { closed = true });
+    }
+
+    /// <summary>Admin: everything that is active, with how many people closed it.</summary>
+    [HttpGet("Announcements/All")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult AnnouncementsAll()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return Json(200, new
+        {
+            users = _users.GetUsersIds().Count(),
+            items = _announce.All().Where(a => Announce.AnnounceLogic.IsActive(a, now)).OrderByDescending(a => a.CreatedAt)
+                .Select(a => new { id = a.Id, title = a.Title, text = a.Text, sticky = a.Sticky, createdAt = a.CreatedAt, until = a.Until, closed = a.ClosedBy?.Count ?? 0 }),
+        });
+    }
+
+    /// <summary>Admin: post an announcement.</summary>
+    [HttpPost("Announcements")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult AnnouncementPost([FromBody] AnnouncementRequest req)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var problem = Announce.AnnounceLogic.Problem(req.Title, req.Text, req.Until, now);
+        if (problem is not null) return Json(400, new { message = problem });
+        var a = new Announce.Announcement(Guid.NewGuid().ToString("N"), req.Title?.Trim() ?? string.Empty, req.Text?.Trim() ?? string.Empty, req.Sticky, now, req.Until, null);
+        _announce.Update(l => Announce.AnnounceLogic.Add(l, a, now));
+        return Json(200, new { id = a.Id });
+    }
+
+    /// <summary>Admin: take an announcement away for everyone.</summary>
+    [HttpDelete("Announcements/{id}")]
+    [Authorize(Policy = "RequiresElevation")]
+    public ActionResult AnnouncementDelete(string id)
+    {
+        _announce.Update(l => Announce.AnnounceLogic.Remove(l, id));
+        return Json(200, new { removed = true });
+    }
+
+    public sealed class AnnouncementRequest
+    {
+        public string? Title { get; set; }
+
+        public string? Text { get; set; }
+
+        public bool Sticky { get; set; }
+
+        public DateTimeOffset? Until { get; set; }
     }
 
     public sealed class DoneRequest

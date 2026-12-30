@@ -3,6 +3,14 @@
     "guid": "cc8db610-3d4b-4d6b-9eec-bf08346d05b5",
     "versions": [
       {
+        "version": "0.1.43.0",
+        "changelog": "- Announcements: write a message to everyone on your server in the Hai Media app (Admin \u2192 Users). It appears at the top of the home page in the browser, on TV and in the app (0.15.38 or newer)\n- Viewers can close it, on all their devices at once; or let it stay until you remove it, or until a date you pick",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://haimedia.nl/jellyfin/plugin/haimedia_0.1.43.0.zip",
+        "checksum": "ec6b4cb09bb1e0382528d1bee3a2d763",
+        "timestamp": "2026-12-30T22:30:07Z"
+      },
+      {
         "version": "0.1.42.0",
         "changelog": "- Home page carousel: the background trailer now stops at once when you play something or open another page (it kept playing behind Requests, Logbook and Clean up), and continues when you are back on the home page\n- My requests: every request now shows how it's really doing, for the seasons you asked for: ready to watch, downloading (with progress), up to date with a running season, not released yet, not out at home yet, searching or not found yet (with a short explanation)\n- \"Your request is ready\" looks at the seasons you asked for, no longer at the whole show\n- All requests (admins): new filters \"Not found yet\" and \"Removed\"",
         "targetAbi": "12.4.0.0",

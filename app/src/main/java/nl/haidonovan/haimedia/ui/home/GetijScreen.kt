@@ -203,6 +203,7 @@ private fun GetijPhone(
                     ProfileChip(shell.avatarUrl, shell.userName, onProfile)
                 }
             }
+            item(key = "mededeling") { nl.haidonovan.haimedia.ui.announce.AnnounceBanner(16.dp) }
             when {
                 content.loading && data == null -> item(key = "laden") { PhoneSkeleton() }
                 content.error != null && data == null -> item(key = "fout") { ErrorState(content.error, onRetry) }
